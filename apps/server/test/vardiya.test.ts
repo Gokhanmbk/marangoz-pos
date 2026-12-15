@@ -86,3 +86,38 @@ describe('yönetim', () => {
     expect(r.durum).toBe(401);
   });
 });
+
+describe('salon yönetimi', () => {
+  it('bölge eklenir, toplu masa eklenir, aynı ad reddedilir, dolu bölge silinemez', async () => {
+    const yonetici = await o.giris('yonetici');
+    const { id: bolgeId } = await yonetici.post('/api/yonetim/bolgeler', { ad: 'Teras', sira: 5 });
+    const { idler } = await yonetici.post('/api/yonetim/masalar/toplu', {
+      bolge_id: bolgeId,
+      onek: 'T',
+      baslangic: 1,
+      adet: 40,
+      kapasite: 4,
+      sekil: 'kare',
+    });
+    expect(idler).toHaveLength(40);
+    const salon = await yonetici.get('/api/salon');
+    const teras = salon.bolgeler.find((b: any) => b.id === bolgeId);
+    expect(teras.masalar.map((m: any) => m.ad).slice(0, 3)).toEqual(['T1', 'T2', 'T3']);
+    // masalar üst üste binmez
+    const konumlar = new Set(teras.masalar.map((m: any) => `${m.x},${m.y}`));
+    expect(konumlar.size).toBe(40);
+
+    const tekrar = await yonetici.dene('POST', '/api/yonetim/masalar/toplu', {
+      bolge_id: bolgeId, onek: 'T', baslangic: 40, adet: 2, kapasite: 4, sekil: 'kare',
+    });
+    expect(tekrar.durum).toBe(400);
+    expect(tekrar.govde.hata).toContain('T40');
+
+    const sil = await yonetici.dene('DELETE', `/api/yonetim/bolgeler/${bolgeId}`);
+    expect(sil.durum).toBe(400);
+    await yonetici.patch(`/api/yonetim/bolgeler/${bolgeId}`, { ad: 'Üst Teras' });
+    const { id: bos } = await yonetici.post('/api/yonetim/bolgeler', { ad: 'Geçici', sira: 9 });
+    const sil2 = await yonetici.dene('DELETE', `/api/yonetim/bolgeler/${bos}`);
+    expect(sil2.durum).toBe(200);
+  });
+});

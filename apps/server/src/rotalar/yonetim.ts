@@ -98,9 +98,25 @@ export async function yonetimRotalari(api: FastifyInstance, bag: Bagimliliklar) 
   api.post('/yonetim/masalar', async (req) => {
     const b = yonetici(req);
     const v = masa.parse(req.body);
-    const id = await islem(bag.db, (c) => Y.masaKaydet(c, b, null, v));
+    const id = await islem(bag.db, (c) => Y.masaEkle(c, b, v));
     salonYayini();
     return { id };
+  });
+  api.post('/yonetim/masalar/toplu', async (req) => {
+    const b = yonetici(req);
+    const v = z
+      .object({
+        bolge_id: uuid,
+        onek: z.string().max(10),
+        baslangic: z.number().int().nonnegative().max(9999),
+        adet: z.number().int().positive().max(200),
+        kapasite: z.number().int().positive().max(50),
+        sekil: z.enum(['kare', 'yuvarlak']),
+      })
+      .parse(req.body);
+    const idler = await islem(bag.db, (c) => Y.topluMasaEkle(c, b, v));
+    salonYayini();
+    return { idler };
   });
   api.patch('/yonetim/masalar/:id', async (req) => {
     const b = yonetici(req);
@@ -122,6 +138,21 @@ export async function yonetimRotalari(api: FastifyInstance, bag: Bagimliliklar) 
     const b = yonetici(req);
     const v = z.object({ ad: z.string().min(1).max(40), sira: z.number().int() }).parse(req.body);
     const id = await islem(bag.db, (c) => Y.bolgeKaydet(c, b, null, v));
+    salonYayini();
+    return { id };
+  });
+  api.patch('/yonetim/bolgeler/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    const v = z.object({ ad: z.string().min(1).max(40), sira: z.number().int() }).partial().parse(req.body);
+    await islem(bag.db, (c) => Y.bolgeKaydet(c, b, id, v));
+    salonYayini();
+    return { id };
+  });
+  api.delete('/yonetim/bolgeler/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    await islem(bag.db, (c) => Y.bolgeSil(c, b, id));
     salonYayini();
     return { id };
   });

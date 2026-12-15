@@ -122,3 +122,61 @@ export async function yonetimUrunleri(db: pg.Pool) {
     )
   ).rows;
 }
+
+/** Aynı ada sahip aktif masa varsa (hangi bölgede olursa olsun) hata verir; garson masaları adıyla tanır. */
+async function masaAdlariBos(c: C, adlar: string[]) {
+  const r = await c.query(`SELECT ad FROM masalar WHERE deleted_at IS NULL AND lower(ad) = ANY($1)`, [adlar.map((a) => a.toLowerCase())]);
+  if (r.rows.length > 0) throw gecersiz(`Bu adla masa zaten var: ${r.rows.map((x) => x.ad).join(', ')}`);
+}
+
+export async function masaEkle(c: C, b: Baglam, v: Record<string, unknown> & { ad: string }) {
+  await masaAdlariBos(c, [v.ad]);
+  return kaydet(c, b, 'masalar', MASA_ALANLARI, null, v);
+}
+
+export interface TopluMasaGirdisi {
+  bolge_id: string;
+  onek: string;
+  baslangic: number;
+  adet: number;
+  kapasite: number;
+  sekil: 'kare' | 'yuvarlak';
+}
+
+/** Bölgeye ardışık numaralı masalar ekler (ör. B1…B40); mevcut masaların altına ızgara halinde yerleştirir. */
+export async function topluMasaEkle(c: C, b: Baglam, g: TopluMasaGirdisi): Promise<string[]> {
+  yetkiGerekli(b, 'yonetim');
+  const bolge = await tekSatir(c, `SELECT id FROM bolgeler WHERE id = $1 AND deleted_at IS NULL`, [g.bolge_id]);
+  if (!bolge) throw bulunamadi('Bölge bulunamadı');
+  const adlar = Array.from({ length: g.adet }, (_, i) => `${g.onek.trim()}${g.baslangic + i}`);
+  await masaAdlariBos(c, adlar);
+  const alt = await tekSatir(
+    c,
+    `SELECT COALESCE(MAX(y + yukseklik), 0)::int AS alt FROM masalar WHERE bolge_id = $1 AND deleted_at IS NULL`,
+    [g.bolge_id],
+  );
+  const SUTUN = 6;
+  const baslangicY = alt.alt === 0 ? 30 : alt.alt + 40;
+  const idler: string[] = [];
+  for (const [i, ad] of adlar.entries()) {
+    idler.push(
+      await kaydet(c, b, 'masalar', MASA_ALANLARI, null, {
+        bolge_id: g.bolge_id,
+        ad,
+        kapasite: g.kapasite,
+        x: 30 + (i % SUTUN) * 160,
+        y: baslangicY + Math.floor(i / SUTUN) * 140,
+        genislik: 120,
+        yukseklik: 100,
+        sekil: g.sekil,
+      }),
+    );
+  }
+  return idler;
+}
+
+export async function bolgeSil(c: C, b: Baglam, id: string) {
+  const r = await tekSatir(c, `SELECT COUNT(*)::int AS adet FROM masalar WHERE bolge_id = $1 AND deleted_at IS NULL`, [id]);
+  if (r.adet > 0) throw gecersiz(`Bölgede ${r.adet} masa var. Önce masaları silin veya başka bölgeye taşıyın.`);
+  await sil(c, b, 'bolgeler', id);
+}

@@ -216,6 +216,7 @@ function MasaPlaniDuzenle() {
   const [bolgeId, setBolgeId] = useState<string | null>(null);
   const [konumlar, setKonumlar] = useState<Record<string, { x: number; y: number }>>({});
   const [secili, setSecili] = useState<string | null>(null);
+  const [topluAcik, setTopluAcik] = useState(false);
   const surukle = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const planRef = useRef<HTMLDivElement>(null);
 
@@ -228,6 +229,9 @@ function MasaPlaniDuzenle() {
   if (!bolge) return null;
   const konum = (m: BolgeOzeti['masalar'][number]) => konumlar[m.id] ?? { x: m.x, y: m.y };
   const IZGARA = 10;
+  // Plan, masaların kapladığı alandan biraz büyük olur; masa kenara sürüklendikçe genişler
+  const genislik = Math.max(1000, ...bolge.masalar.map((m) => konum(m).x + m.genislik + 200));
+  const yukseklik = Math.max(700, ...bolge.masalar.map((m) => konum(m).y + m.yukseklik + 200));
 
   const basla = (e: React.PointerEvent, m: BolgeOzeti['masalar'][number]) => {
     const k = konum(m);
@@ -261,7 +265,7 @@ function MasaPlaniDuzenle() {
           ad: ad.trim(),
           kapasite: 4,
           x: 20,
-          y: 20,
+          y: yukseklik - 140,
           genislik: 120,
           yukseklik: 100,
           sekil: 'kare',
@@ -269,6 +273,30 @@ function MasaPlaniDuzenle() {
       'Masa eklendi',
     );
     if (r) yukle();
+  };
+
+  const bolgeEkle = async () => {
+    const ad = prompt('Yeni bölge adı (ör. Teras, Çardak, Havuz Başı)');
+    if (!ad?.trim()) return;
+    const r = await islem<{ id: string }>(() => api.post('/yonetim/bolgeler', { ad: ad.trim(), sira: veri.bolgeler.length }), 'Bölge eklendi');
+    if (r) {
+      setBolgeId(r.id);
+      yukle();
+    }
+  };
+
+  const bolgeAdlandir = async () => {
+    const ad = prompt('Bölgenin yeni adı', bolge.ad);
+    if (!ad?.trim() || ad.trim() === bolge.ad) return;
+    if (await islem(() => api.patch(`/yonetim/bolgeler/${bolge.id}`, { ad: ad.trim() }), 'Kaydedildi')) yukle();
+  };
+
+  const bolgeSil = async () => {
+    if (!confirm(`"${bolge.ad}" bölgesi silinsin mi?`)) return;
+    if (await islem(() => api.delete(`/yonetim/bolgeler/${bolge.id}`), 'Bölge silindi')) {
+      setBolgeId(null);
+      yukle();
+    }
   };
 
   const seciliMasa = bolge.masalar.find((m) => m.id === secili);
@@ -291,11 +319,40 @@ function MasaPlaniDuzenle() {
             {b.ad}
           </button>
         ))}
-        <button className="dugme ana" onClick={masaEkle}>
-          + Masa ekle
+        <button className="dugme" onClick={bolgeEkle}>
+          + Bölge
         </button>
-        <span className="kucuk-metin">Masaları sürükleyerek yerleştirin; bıraktığınızda kaydedilir.</span>
       </div>
+      <div className="satir-dugmeler">
+        <strong>
+          {bolge.ad} · {bolge.masalar.length} masa
+        </strong>
+        <button className="dugme ana" onClick={() => setTopluAcik(true)}>
+          + Toplu masa ekle
+        </button>
+        <button className="dugme" onClick={masaEkle}>
+          + Tek masa
+        </button>
+        <button className="dugme" onClick={bolgeAdlandir}>
+          Bölgeyi yeniden adlandır
+        </button>
+        <button className="dugme kirmizi" disabled={bolge.masalar.length > 0} onClick={bolgeSil} title="Yalnızca boş bölge silinebilir">
+          Bölgeyi sil
+        </button>
+      </div>
+      <p className="kucuk-metin">
+        Toplam {veri.bolgeler.reduce((t, b) => t + b.masalar.length, 0)} masa. Masaları sürükleyerek yerleştirin; bıraktığınızda kaydedilir.
+      </p>
+      {topluAcik && (
+        <TopluMasaModal
+          bolge={bolge}
+          kapat={() => setTopluAcik(false)}
+          tamam={() => {
+            setTopluAcik(false);
+            yukle();
+          }}
+        />
+      )}
       {seciliMasa && (
         <div className="masa-ayar">
           <strong>{seciliMasa.ad}</strong>
@@ -315,7 +372,7 @@ function MasaPlaniDuzenle() {
         </div>
       )}
       <div className="plan-kap duzenle">
-        <div ref={planRef} className="plan" style={{ width: 900, height: 700 }} onPointerMove={tasi} onPointerUp={birak}>
+        <div ref={planRef} className="plan" style={{ width: genislik, height: yukseklik }} onPointerMove={tasi} onPointerUp={birak}>
           {bolge.masalar.map((m) => {
             const k = konum(m);
             return (
@@ -333,6 +390,84 @@ function MasaPlaniDuzenle() {
         </div>
       </div>
     </div>
+  );
+}
+
+function TopluMasaModal(p: { bolge: BolgeOzeti; kapat: () => void; tamam: () => void }) {
+  const islem = useIslem();
+  // Bölgedeki masa adlarından önek ve sıradaki numarayı tahmin et (ör. B16 varsa B17'den başla)
+  const mevcut = p.bolge.masalar.map((m) => /^(.*?)(\d+)$/.exec(m.ad)).filter(Boolean) as RegExpExecArray[];
+  const tahminOnek = mevcut[0]?.[1] ?? p.bolge.ad.slice(0, 1).toLocaleUpperCase('tr');
+  const tahminNo = mevcut.filter((x) => x[1] === tahminOnek).reduce((e, x) => Math.max(e, Number(x[2])), 0) + 1;
+  const [onek, setOnek] = useState(tahminOnek);
+  const [baslangic, setBaslangic] = useState(String(tahminNo));
+  const [adet, setAdet] = useState('10');
+  const [kapasite, setKapasite] = useState('4');
+  const [sekil, setSekil] = useState<'kare' | 'yuvarlak'>('kare');
+  const b = Number(baslangic);
+  const a = Number(adet);
+  const gecerli = Number.isInteger(b) && b >= 0 && Number.isInteger(a) && a >= 1 && a <= 200 && Number(kapasite) >= 1;
+
+  return (
+    <Modal
+      baslik={`${p.bolge.ad}: toplu masa ekle`}
+      kapat={p.kapat}
+      alt={
+        <button
+          className="dugme ana"
+          disabled={!gecerli}
+          onClick={async () => {
+            const r = await islem(
+              () =>
+                api.post('/yonetim/masalar/toplu', {
+                  bolge_id: p.bolge.id,
+                  onek,
+                  baslangic: b,
+                  adet: a,
+                  kapasite: Number(kapasite),
+                  sekil,
+                }),
+              `${a} masa eklendi`,
+            );
+            if (r) p.tamam();
+          }}
+        >
+          {a} masa ekle
+        </button>
+      }
+    >
+      <div className="iki-sutun">
+        <label className="alan">
+          <span>Masa adı öneki</span>
+          <input value={onek} maxLength={10} onChange={(e) => setOnek(e.target.value)} placeholder="ör. B, S, T" />
+        </label>
+        <label className="alan">
+          <span>İlk numara</span>
+          <input inputMode="numeric" value={baslangic} onChange={(e) => setBaslangic(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="alan">
+          <span>Kaç masa (en çok 200)</span>
+          <input inputMode="numeric" value={adet} onChange={(e) => setAdet(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label className="alan">
+          <span>Kişi kapasitesi</span>
+          <input inputMode="numeric" value={kapasite} onChange={(e) => setKapasite(e.target.value.replace(/\D/g, ''))} />
+        </label>
+      </div>
+      <div className="secenek-dugmeler">
+        <button className={`secenek ${sekil === 'kare' ? 'secili' : ''}`} onClick={() => setSekil('kare')}>
+          Kare
+        </button>
+        <button className={`secenek ${sekil === 'yuvarlak' ? 'secili' : ''}`} onClick={() => setSekil('yuvarlak')}>
+          Yuvarlak
+        </button>
+      </div>
+      {gecerli && (
+        <p className="aciklama">
+          Eklenecek: <strong>{onek}{b}</strong> … <strong>{onek}{b + a - 1}</strong>. Masalar planın altına sıralanır, sonra sürükleyerek yerleştirebilirsiniz.
+        </p>
+      )}
+    </Modal>
   );
 }
 
