@@ -43,6 +43,8 @@ const istasyon = z.object({
   ad: z.string().min(1).max(40),
   yazici_ip: z.string().ip().nullable(),
   yazici_port: z.number().int().min(1).max(65535),
+  yedek_yazici_ip: z.string().ip().nullable(),
+  yedek_yazici_port: z.number().int().min(1).max(65535),
   ekran_var: z.boolean(),
   sira: z.number().int(),
 });

@@ -202,7 +202,19 @@ export type YayinOlayi =
   | { tip: 'mutfak'; istasyon_idleri: string[] }
   | { tip: 'vardiya' }
   | { tip: 'menu' }
-  | { tip: 'yazici_hatasi'; istasyon_adi: string; mesaj: string };
+  | { tip: 'yazici_hatasi'; istasyon_adi: string; mesaj: string; duzeldi?: boolean }
+  /** Fiş kuyruğu değişti */
+  | { tip: 'yazdirma' }
+  /** Sunucunun düzenli "buradayım" sinyali: tablet bağlantının koptuğunu bundan anlar */
+  | { tip: 'nabiz' }
+  /** Tabletin kendi ürettiği olay: bağlantı yeniden kuruldu, ekranlar tazelenmeli */
+  | { tip: 'yenile' };
+
+/** Fiş kuyruğunun durumu */
+export interface YazdirmaDurumu {
+  bekleyen: number;
+  istasyonlar: { istasyon_id: string; istasyon_adi: string; bekleyen: number; en_eski: string; son_hata: string | null }[];
+}
 
 /** API hata gövdesi */
 export interface ApiHatasi {

@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo.svg'],
+      includeAssets: ['logo.png', 'simge.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Marangoz Bahçe Kafe POS',
         short_name: 'Marangoz POS',
@@ -15,8 +15,12 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'any',
         background_color: '#F6F8F4',
-        theme_color: '#3F7D34',
-        icons: [{ src: 'logo.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        theme_color: '#557F2C',
+        icons: [
+          { src: 'simge-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'simge-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'simge-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
       workbox: {
         // API ve WebSocket önbelleğe alınmaz; yalnızca uygulama kabuğu
