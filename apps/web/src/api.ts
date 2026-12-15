@@ -33,20 +33,50 @@ export class IstekHatasi extends Error {
 let oturumDustu: () => void = () => {};
 export const oturumDusunce = (fn: () => void) => (oturumDustu = fn);
 
-async function istek<T>(yontem: string, yol: string, govde?: unknown): Promise<T> {
+export interface IstekSecenekleri {
+  /** Aynı işlemin tekrar denemelerinde aynı kalan kimlik; sunucu işlemi bir kez yapar */
+  istekId?: string;
+  /** Başka bir oturum adına gönderim (tablette bekleyen siparişler, siparişi giren garson adına gider) */
+  token?: string;
+  /** Ağ hatasında kaç kez yeniden denensin */
+  deneme?: number;
+}
+
+/** Wi-Fi kısa süre koparsa istek kaybolmasın: artan aralıklarla yeniden denenir */
+const BEKLEMELER = [400, 800, 1500, 2500, 3500];
+const ZAMAN_ASIMI_MS = 8000;
+const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function istek<T>(yontem: string, yol: string, govde?: unknown, sec: IstekSecenekleri = {}): Promise<T> {
   const basliklar: Record<string, string> = { 'x-cihaz-id': cihazId() };
-  const t = token.al();
+  const t = sec.token ?? token.al();
   if (t) basliklar.authorization = `Bearer ${t}`;
   if (govde !== undefined) basliklar['content-type'] = 'application/json';
-  let r: Response;
-  try {
-    r = await fetch(`/api${yol}`, { method: yontem, headers: basliklar, body: govde === undefined ? undefined : JSON.stringify(govde) });
-  } catch {
-    throw new IstekHatasi(0, { hata: 'Sunucuya ulaşılamıyor. Wi-Fi bağlantısını kontrol edin.' });
+  // Değişiklik yapan her istek bir kimlik taşır: yanıt yolda kaybolup tekrar gönderilse bile bir kez işlenir
+  if (yontem !== 'GET') basliklar['x-istek-id'] = sec.istekId ?? crypto.randomUUID();
+  const denemeSayisi = sec.deneme ?? BEKLEMELER.length;
+  let r: Response | undefined;
+  for (let i = 0; ; i++) {
+    const kes = new AbortController();
+    const zamanlayici = setTimeout(() => kes.abort(), ZAMAN_ASIMI_MS);
+    try {
+      r = await fetch(`/api${yol}`, {
+        method: yontem,
+        headers: basliklar,
+        body: govde === undefined ? undefined : JSON.stringify(govde),
+        signal: kes.signal,
+      });
+      break;
+    } catch {
+      if (i >= denemeSayisi) throw new IstekHatasi(0, { hata: 'Sunucuya ulaşılamıyor. Wi-Fi bağlantısını kontrol edin.' });
+      await bekle(BEKLEMELER[Math.min(i, BEKLEMELER.length - 1)]);
+    } finally {
+      clearTimeout(zamanlayici);
+    }
   }
   const veri = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
   if (!r.ok) {
-    if (r.status === 401 && yol !== '/oturum/giris') oturumDustu();
+    if (r.status === 401 && yol !== '/oturum/giris' && !sec.token) oturumDustu();
     throw new IstekHatasi(r.status, veri ?? { hata: `Hata (${r.status})` });
   }
   return veri as T;
@@ -54,7 +84,7 @@ async function istek<T>(yontem: string, yol: string, govde?: unknown): Promise<T
 
 export const api = {
   get: <T>(yol: string) => istek<T>('GET', yol),
-  post: <T>(yol: string, govde: unknown = {}) => istek<T>('POST', yol, govde),
+  post: <T>(yol: string, govde: unknown = {}, sec?: IstekSecenekleri) => istek<T>('POST', yol, govde, sec),
   patch: <T>(yol: string, govde: unknown) => istek<T>('PATCH', yol, govde),
   delete: <T>(yol: string) => istek<T>('DELETE', yol),
 };
@@ -70,16 +100,41 @@ class Canli {
   private bekleme = 1000;
   private zamanlayici: number | undefined;
   private aktif = false;
+  private nabizZamanlayici: number | undefined;
   bagli = false;
+
+  /** Sunucu 10 sn'de bir sinyal yollar; 25 sn ses gelmezse bağlantı kopmuş sayılır ve yeniden kurulur */
+  private nabizBekle(ws: WebSocket) {
+    clearTimeout(this.nabizZamanlayici);
+    this.nabizZamanlayici = window.setTimeout(() => {
+      if (this.ws !== ws) return;
+      // Ağ tamamen gittiğinde tarayıcı kapanışı geç fark edebilir; beklemeden yeniden bağlan
+      ws.onclose = null;
+      ws.close();
+      this.koptu();
+    }, 25_000);
+  }
 
   baslat() {
     this.aktif = true;
     this.baglan();
+    if (!this.agDinleniyor) {
+      this.agDinleniyor = true;
+      // Tablet Wi-Fi'ye yeniden bağlanınca beklemeden bağlan
+      window.addEventListener('online', () => {
+        if (!this.aktif || this.ws) return;
+        clearTimeout(this.zamanlayici);
+        this.bekleme = 1000;
+        this.baglan();
+      });
+    }
   }
+  private agDinleniyor = false;
 
   durdur() {
     this.aktif = false;
     clearTimeout(this.zamanlayici);
+    clearTimeout(this.nabizZamanlayici);
     this.ws?.close();
     this.ws = null;
   }
@@ -93,22 +148,29 @@ class Canli {
     ws.onopen = () => {
       this.bekleme = 1000;
       this.durumDegisti(true);
-      // Bağlantı koptuğu sürede kaçan değişiklikler için her şeyi tazele
-      this.dinleyiciler.forEach((d) => d({ tip: 'salon' }));
-      this.dinleyiciler.forEach((d) => d({ tip: 'mutfak', istasyon_idleri: [] }));
-      this.dinleyiciler.forEach((d) => d({ tip: 'vardiya' }));
+      this.nabizBekle(ws);
+      // Bağlantı koptuğu sürede kaçan değişiklikler için tüm ekranları tazele
+      this.dinleyiciler.forEach((d) => d({ tip: 'yenile' }));
     };
     ws.onmessage = (m) => {
+      this.nabizBekle(ws);
       const o = JSON.parse(m.data) as YayinOlayi;
+      if (o.tip === 'nabiz') return;
       this.dinleyiciler.forEach((d) => d(o));
     };
     ws.onclose = () => {
-      if (this.ws !== ws) return;
-      this.durumDegisti(false);
-      if (!this.aktif) return;
-      this.zamanlayici = window.setTimeout(() => this.baglan(), this.bekleme);
-      this.bekleme = Math.min(this.bekleme * 2, 15000);
+      if (this.ws === ws) this.koptu();
     };
+  }
+
+  private koptu() {
+    this.ws = null;
+    clearTimeout(this.nabizZamanlayici);
+    this.durumDegisti(false);
+    if (!this.aktif) return;
+    clearTimeout(this.zamanlayici);
+    this.zamanlayici = window.setTimeout(() => this.baglan(), this.bekleme);
+    this.bekleme = Math.min(this.bekleme * 2, 10000);
   }
 
   private durumDegisti(b: boolean) {

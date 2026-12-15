@@ -221,6 +221,8 @@ async function fisOlustur(c: C, adisyonId: string, satirlar: SatirKaydi[], iptal
     [satirlar.map((s) => s.id)],
   );
   return ist.rows.map((i) => ({
+    istasyon_id: i.id,
+    adisyon_id: adisyonId,
     istasyon_adi: i.ad,
     yazici_ip: i.yazici_ip,
     yazici_port: i.yazici_port,

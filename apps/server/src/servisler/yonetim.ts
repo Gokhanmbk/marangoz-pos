@@ -54,7 +54,7 @@ export const URUN_ALANLARI = ['kategori_id', 'ad', 'fiyat', 'kdv_orani', 'istasy
 export const MASA_ALANLARI = ['bolge_id', 'ad', 'kapasite', 'x', 'y', 'genislik', 'yukseklik', 'sekil'] as const;
 export const KATEGORI_ALANLARI = ['ad', 'sira', 'renk'] as const;
 export const BOLGE_ALANLARI = ['ad', 'sira', 'servis_ucreti_orani'] as const;
-export const ISTASYON_ALANLARI = ['ad', 'yazici_ip', 'yazici_port', 'ekran_var', 'sira'] as const;
+export const ISTASYON_ALANLARI = ['ad', 'yazici_ip', 'yazici_port', 'yedek_yazici_ip', 'yedek_yazici_port', 'ekran_var', 'sira'] as const;
 
 export async function urunKaydet(c: C, b: Baglam, id: string | null, veri: Record<string, unknown>, secenekGrubuIdleri?: string[]) {
   const urunId = await kaydet(c, b, 'urunler', URUN_ALANLARI, id, veri);
