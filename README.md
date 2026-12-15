@@ -19,6 +19,49 @@ Mimari ve kapsam belgesi: "Marangoz Bahçe Kafe POS ve Muhasebe Sistemi: Mimari 
 
 Sonraki aşamalar: ÖKC (Ingenico Move/5000 F, GMP-3) bağlantısı, Mikrogrup üzerinden e-Arşiv/e-Fatura, stok ve reçete, bulut senkronizasyonu ve Claude muhasebe araçları.
 
+## Muhasebe programı (apps/muhasebe)
+
+POS'tan ayrı çalışan ikinci program. Aynı bilgisayarda, ayrı veritabanı (`marangoz_muhasebe`) ve ayrı adreste çalışır: `http://<sunucu-ip>:8090`. Yalnızca yönetici, muhasebeci ve mali müşavir kullanır. POS verisini **yalnızca okur**; POS muhasebeden habersiz çalışmaya devam eder.
+
+Plan belgesi: "Marangoz Muhasebe: Claude ajanlı muhasebe programı planı" (Claude Docs).
+
+**1. aşama (bu sürüm):**
+
+- **Hesap planı:** Tekdüzen Hesap Planı'nın kafe için gereken bölümü; DenizBank, Garanti BBVA, Ziraat banka hesapları, Ödeal/DenizBank/Garanti/Ziraat POS alacak hesapları, %1/%10/%20 KDV'li satış ve KDV hesapları, kira-elektrik-su gibi gider alt hesapları. Yeni alt hesap ekranından eklenir.
+- **Yevmiye fişleri:** her fiş önce *taslak* olur ve deftere girmez. Onaylanınca sıradaki yevmiye numarasını alır ve bir daha değiştirilemez (veritabanı tetikleyicisi). Düzeltme ters kayıtla yapılır. Borç ≠ alacak olan fiş kaydedilemez.
+- **POS aktarımı:** kapanan her vardiya en çok üç fiş üretir: satış (tahsilat türüne göre 100/108/127/102/120 borç, KDV oranına göre 600 ve 391 alacak), kasa hareketleri (masraf 770.08, avans 196.01, bankaya yatırma, para girişi 331.01) ve kasa sayım farkı (197.01/397.01). Tahsilat satışla kuruşu kuruşuna tutuyorsa satış fişi kendiliğinden onaylanır (Ayarlar'dan kapatılabilir); diğerleri onay bekler. Kart tahsilatında hangi bankanın cihazı kullanıldığı POS'ta tutulmadığı için tutar 108.01'e yazılır; bankalara dağıtım banka mutabakatında yapılır.
+- **Cariler:** tedarikçi ve müşteriler, vade, bakiye, ekstre.
+- **Raporlar:** mizan (Excel'e aktarma), hesap ekstresi (büyük defter), yönetim amaçlı gelir tablosu, aylık KDV özeti.
+- **Kullanıcılar:** Yönetici, Muhasebeci, Mali müşavir (salt okuma). Her işlem kim/ne zaman bilgisiyle değiştirilemez günlüğe yazılır; fişler sistem mi, kullanıcı mı, Claude mu tarafından hazırlandığını taşır.
+
+Sonraki aşamalar: Claude ajanları (kayıt, fatura okuma, kasa denetimi, sohbet), banka ekstresi mutabakatı, mali müşavir aylık paketi, Mikrogrup e-Fatura bağlantısı.
+
+### Muhasebe kurulumu
+
+POS kurulumundan sonra, aynı klasörde:
+
+```bash
+# 1. Muhasebe veritabanı (Windows'ta "SQL Shell (psql)" ile postgres kullanıcısı olarak)
+CREATE DATABASE marangoz_muhasebe OWNER marangoz;
+
+# 2. Önerilen: muhasebenin POS'u yalnızca okuyabileceği ayrı kullanıcı
+CREATE USER marangoz_okuma WITH PASSWORD 'BAŞKA-BİR-ŞİFRE';
+\c marangoz
+GRANT USAGE ON SCHEMA public TO marangoz_okuma;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO marangoz_okuma;
+ALTER DEFAULT PRIVILEGES FOR ROLE marangoz IN SCHEMA public GRANT SELECT ON TABLES TO marangoz_okuma;
+
+# 3. .env dosyasına ekleyin (.env.example'da örneği var)
+MUHASEBE_DATABASE_URL=postgres://marangoz:ŞİFRE@localhost:5432/marangoz_muhasebe
+POS_OKUMA_DATABASE_URL=postgres://marangoz_okuma:BAŞKA-BİR-ŞİFRE@localhost:5432/marangoz
+
+# 4. Derleyip başlatın (POS ile birlikte açık kalmalı)
+pnpm build
+pnpm muhasebe:start      # http://<sunucu-ip>:8090
+```
+
+İlk açılışta ekran yönetici hesabını oluşturmanızı ister. Diğer kullanıcılar (muhasebeci, mali müşavir) Ayarlar > Kullanıcılar'dan eklenir. Windows'ta muhasebenin de bilgisayar açılınca başlaması için POS'u başlatan dosyanın yanına `pnpm muhasebe:start` çalıştıran ikinci bir başlatma kaydı eklenmelidir.
+
 ## Teknoloji
 
 | Katman | Seçim |
@@ -60,11 +103,11 @@ Yönetici 1234, Kasa 2222, Garson 1 1111, Garson 2 3333, Mutfak 4444.
 
 ```bash
 pnpm dev          # sunucu :8080, web :5173 (API'ye vekil)
-pnpm test         # gerçek PostgreSQL üzerinde entegrasyon testleri (marangoz_test veritabanı)
+pnpm test         # gerçek PostgreSQL üzerinde entegrasyon testleri (marangoz_test ve marangoz_muhasebe_test)
 pnpm typecheck
 ```
 
-Testler `TEST_DATABASE_URL` (varsayılan `postgres://marangoz:marangoz@localhost:5432/marangoz_test`) veritabanını her çalıştırmada sıfırlar.
+Testler `TEST_DATABASE_URL` (varsayılan `postgres://marangoz:marangoz@localhost:5432/marangoz_test`) ve `MUHASEBE_TEST_DATABASE_URL` (varsayılan `.../marangoz_muhasebe_test`) veritabanlarını her çalıştırmada sıfırlar. `pnpm dev` muhasebeyi de açar: sunucu :8090, ekran :5174.
 
 ## Roller
 
