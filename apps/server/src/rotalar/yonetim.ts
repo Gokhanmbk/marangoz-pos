@@ -1,0 +1,154 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { ROLLER } from '@marangoz/shared';
+import type { Bagimliliklar } from '../app';
+import { baglamGerekli } from '../app';
+import { islem } from '../db';
+import { gecersiz } from '../hatalar';
+import { yetkiGerekli } from '../servisler/oturum';
+import * as Y from '../servisler/yonetim';
+import { idParam, uuid } from './ortak';
+
+const urun = z.object({
+  kategori_id: uuid,
+  ad: z.string().min(1).max(100),
+  fiyat: z.number().int().nonnegative(),
+  kdv_orani: z.union([z.literal(0), z.literal(1), z.literal(10), z.literal(20)]),
+  istasyon_id: uuid.nullable(),
+  aktif: z.boolean(),
+  sira: z.number().int(),
+  secenek_grubu_idleri: z.array(uuid),
+});
+
+const masa = z.object({
+  bolge_id: uuid,
+  ad: z.string().min(1).max(30),
+  kapasite: z.number().int().positive().max(50),
+  x: z.number().int(),
+  y: z.number().int(),
+  genislik: z.number().int().positive(),
+  yukseklik: z.number().int().positive(),
+  sekil: z.enum(['kare', 'yuvarlak']),
+});
+
+const personel = z.object({
+  ad: z.string().min(1).max(60),
+  rol: z.enum(ROLLER),
+  aktif: z.boolean(),
+  pin: z.string().regex(/^\d{4,6}$/),
+  sira: z.number().int(),
+});
+
+const istasyon = z.object({
+  ad: z.string().min(1).max(40),
+  yazici_ip: z.string().ip().nullable(),
+  yazici_port: z.number().int().min(1).max(65535),
+  ekran_var: z.boolean(),
+  sira: z.number().int(),
+});
+
+export async function yonetimRotalari(api: FastifyInstance, bag: Bagimliliklar) {
+  const yonetici = (req: Parameters<typeof baglamGerekli>[0]) => {
+    const b = baglamGerekli(req);
+    yetkiGerekli(b, 'yonetim');
+    return b;
+  };
+  const menuYayini = () => bag.yayin.gonder({ tip: 'menu' });
+  const salonYayini = () => bag.yayin.gonder({ tip: 'salon' });
+
+  api.get('/yonetim/urunler', async (req) => {
+    yonetici(req);
+    return Y.yonetimUrunleri(bag.db);
+  });
+  api.post('/yonetim/urunler', async (req) => {
+    const b = yonetici(req);
+    const { secenek_grubu_idleri, ...v } = urun.parse(req.body);
+    const id = await islem(bag.db, (c) => Y.urunKaydet(c, b, null, v, secenek_grubu_idleri));
+    menuYayini();
+    return { id };
+  });
+  api.patch('/yonetim/urunler/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    const { secenek_grubu_idleri, ...v } = urun.partial().parse(req.body);
+    await islem(bag.db, (c) => Y.urunKaydet(c, b, id, v, secenek_grubu_idleri));
+    menuYayini();
+    return { id };
+  });
+  api.delete('/yonetim/urunler/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    await islem(bag.db, (c) => Y.urunSil(c, b, id));
+    menuYayini();
+    return { id };
+  });
+
+  api.post('/yonetim/kategoriler', async (req) => {
+    const b = yonetici(req);
+    const v = z.object({ ad: z.string().min(1).max(40), sira: z.number().int(), renk: z.string().regex(/^#[0-9a-f]{6}$/i) }).parse(req.body);
+    const id = await islem(bag.db, (c) => Y.kategoriKaydet(c, b, null, v));
+    menuYayini();
+    return { id };
+  });
+
+  api.get('/yonetim/masalar', async (req) => {
+    yonetici(req);
+    return (await bag.db.query(`SELECT * FROM masalar WHERE deleted_at IS NULL ORDER BY ad`)).rows;
+  });
+  api.post('/yonetim/masalar', async (req) => {
+    const b = yonetici(req);
+    const v = masa.parse(req.body);
+    const id = await islem(bag.db, (c) => Y.masaKaydet(c, b, null, v));
+    salonYayini();
+    return { id };
+  });
+  api.patch('/yonetim/masalar/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    const v = masa.partial().parse(req.body);
+    await islem(bag.db, (c) => Y.masaKaydet(c, b, id, v));
+    salonYayini();
+    return { id };
+  });
+  api.delete('/yonetim/masalar/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    await islem(bag.db, (c) => Y.masaSil(c, b, id));
+    salonYayini();
+    return { id };
+  });
+
+  api.post('/yonetim/bolgeler', async (req) => {
+    const b = yonetici(req);
+    const v = z.object({ ad: z.string().min(1).max(40), sira: z.number().int() }).parse(req.body);
+    const id = await islem(bag.db, (c) => Y.bolgeKaydet(c, b, null, v));
+    salonYayini();
+    return { id };
+  });
+
+  api.get('/yonetim/personel', async (req) => {
+    yonetici(req);
+    return Y.personelListesi(bag.db, true);
+  });
+  api.post('/yonetim/personel', async (req) => {
+    const b = yonetici(req);
+    const v = personel.parse(req.body);
+    return { id: await islem(bag.db, (c) => Y.personelKaydet(c, b, null, v)) };
+  });
+  api.patch('/yonetim/personel/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    const v = personel.partial().parse(req.body);
+    if (id === b.personel.id && (v.aktif === false || (v.rol && v.rol !== 'yonetici'))) {
+      throw gecersiz('Kendi yönetici yetkinizi kaldıramazsınız');
+    }
+    return { id: await islem(bag.db, (c) => Y.personelKaydet(c, b, id, v)) };
+  });
+
+  api.patch('/yonetim/istasyonlar/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    const v = istasyon.partial().parse(req.body);
+    return { id: await islem(bag.db, (c) => Y.istasyonKaydet(c, b, id, v)) };
+  });
+}
