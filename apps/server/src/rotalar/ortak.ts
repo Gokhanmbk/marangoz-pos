@@ -59,6 +59,8 @@ export async function adisyonIslemi<T extends IslemSonucu>(
       yazdirmaHatalari.push(`${k.istasyon_adi} yazıcısı yanıt vermiyor; fiş sırada, yazıcı açılınca basılacak`);
     }
     bag.yayin.gonder({ tip: 'salon' }, { tip: 'adisyon', adisyon_id: sonuc.adisyon_id }, { tip: 'mutfak', istasyon_idleri: [] });
+    // Yazıcısı zaten arızalı istasyona yeni fiş eklendiyse kuyruk sayısı tüm cihazlarda tazelensin
+    if (yazdirmaHatalari.length > 0) bag.yayin.gonder({ tip: 'yazdirma' });
     if (sonuc.diger_adisyon_id) bag.yayin.gonder({ tip: 'adisyon', adisyon_id: sonuc.diger_adisyon_id });
   }
   const { fisler, ...geri } = sonuc;

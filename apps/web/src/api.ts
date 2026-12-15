@@ -3,11 +3,24 @@ import type { ApiHatasi, YayinOlayi } from '@marangoz/shared';
 const TOKEN_ANAHTARI = 'marangoz.token';
 const CIHAZ_ANAHTARI = 'marangoz.cihaz';
 
+/**
+ * Rastgele UUID (v4). Tabletler sunucuyu iç ağda düz http ile açtığı için tarayıcı
+ * `crypto.randomUUID`'yi vermez (yalnızca https/localhost'ta var); `getRandomValues` her yerde çalışır.
+ */
+export function yeniKimlik(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 /** Her tarayıcı/tablet kalıcı bir cihaz kimliği taşır; işlemler hangi cihazdan yapıldığıyla kaydedilir. */
 function cihazId(): string {
   let id = localStorage.getItem(CIHAZ_ANAHTARI);
   if (!id) {
-    id = crypto.randomUUID();
+    id = yeniKimlik();
     localStorage.setItem(CIHAZ_ANAHTARI, id);
   }
   return id;
@@ -53,7 +66,7 @@ async function istek<T>(yontem: string, yol: string, govde?: unknown, sec: Istek
   if (t) basliklar.authorization = `Bearer ${t}`;
   if (govde !== undefined) basliklar['content-type'] = 'application/json';
   // Değişiklik yapan her istek bir kimlik taşır: yanıt yolda kaybolup tekrar gönderilse bile bir kez işlenir
-  if (yontem !== 'GET') basliklar['x-istek-id'] = sec.istekId ?? crypto.randomUUID();
+  if (yontem !== 'GET') basliklar['x-istek-id'] = sec.istekId ?? yeniKimlik();
   const denemeSayisi = sec.deneme ?? BEKLEMELER.length;
   let r: Response | undefined;
   for (let i = 0; ; i++) {

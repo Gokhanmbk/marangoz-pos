@@ -102,7 +102,12 @@ class GidenKutusu {
     }
   }
 
+  private basladi = false;
+
+  /** Uygulama boyunca bir kez çalışır (bileşen yeniden bağlansa da dinleyiciler çoğalmaz) */
   baslat() {
+    if (this.basladi) return;
+    this.basladi = true;
     canli.baglantiyiDinle((bagli) => bagli && void this.gonder());
     window.addEventListener('online', () => void this.gonder());
     void this.gonder();

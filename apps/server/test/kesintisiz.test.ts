@@ -54,6 +54,28 @@ describe('yazıcı arızası', () => {
     expect((await kasa.get('/api/yazdirma/durum')).bekleyen).toBe(0);
   });
 
+  it('arızası bilinen yazıcıya giden yeni fişte de garson uyarılır ve kuyruk sayısı tüm cihazlarda tazelenir', async () => {
+    o.yazici.kapali.add(barIp);
+    const a = await masaAc();
+    await siparis(a, 'Latte'); // arıza burada fark edilir
+    const yayin = (o.app as any).bag.yayin;
+    const olaylar: string[] = [];
+    const asil = yayin.gonder.bind(yayin);
+    yayin.gonder = (...l: { tip: string }[]) => {
+      olaylar.push(...l.map((x) => x.tip));
+      return asil(...l);
+    };
+    try {
+      const r = await siparis(a, 'Ayran');
+      expect(r.yazdirma_hatalari).toEqual([expect.stringContaining('Bar')]);
+      expect(olaylar).toContain('yazdirma');
+    } finally {
+      yayin.gonder = asil;
+      o.yazici.kapali.clear();
+      await kasa.post('/api/yazdirma/dene');
+    }
+  });
+
   it('asıl yazıcı kapalıysa yedek yazıcıya basılır', async () => {
     await o.db.query(`UPDATE istasyonlar SET yedek_yazici_ip = '10.0.0.99' WHERE id = $1`, [o.veri.istasyonlar.bar]);
     o.yazici.kapali.add(barIp);
