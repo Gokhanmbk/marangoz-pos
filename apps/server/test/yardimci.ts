@@ -17,10 +17,15 @@ export interface Ortam {
 
 export interface Istemci {
   get: (url: string) => Promise<any>;
-  post: (url: string, body?: unknown) => Promise<any>;
+  post: (url: string, body?: unknown, basliklar?: Record<string, string>) => Promise<any>;
   patch: (url: string, body?: unknown) => Promise<any>;
   /** Hata beklenen istekler için: { durum, govde } */
-  dene: (yontem: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown) => Promise<{ durum: number; govde: any }>;
+  dene: (
+    yontem: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    url: string,
+    body?: unknown,
+    basliklar?: Record<string, string>,
+  ) => Promise<{ durum: number; govde: any }>;
 }
 
 export async function ortamKur(): Promise<Ortam> {
@@ -28,8 +33,10 @@ export async function ortamKur(): Promise<Ortam> {
   await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await gocleriCalistir(db);
   const veri = await ornekVeriEkle(db);
+  // Testte her istasyonun bir yazıcısı var: 10.0.0.1, 10.0.0.2 ...
+  await db.query(`UPDATE istasyonlar SET yazici_ip = '10.0.0.' || (sira + 1)`);
   const yazici = new BellekYazicisi();
-  const app = await uygulamaOlustur({ db, yazici });
+  const app = await uygulamaOlustur({ db, yazici, kuyrukAraligiMs: 60_000 });
   const cihazId = '0193a000-0000-7000-8000-000000000001';
 
   const giris = async (kim: keyof OrnekVeri['personel']): Promise<Istemci> => {
@@ -40,23 +47,23 @@ export async function ortamKur(): Promise<Ortam> {
     });
     if (r.statusCode !== 200) throw new Error(`giriş başarısız: ${r.body}`);
     const token = r.json().token;
-    const dene: Istemci['dene'] = async (method, url, body) => {
+    const dene: Istemci['dene'] = async (method, url, body, basliklar) => {
       const x = await app.inject({
         method,
         url,
         payload: body as any,
-        headers: { authorization: `Bearer ${token}`, 'x-cihaz-id': cihazId },
+        headers: { authorization: `Bearer ${token}`, 'x-cihaz-id': cihazId, ...basliklar },
       });
       return { durum: x.statusCode, govde: x.body ? x.json() : null };
     };
-    const kesin = async (method: 'GET' | 'POST' | 'PATCH', url: string, body?: unknown) => {
-      const x = await dene(method, url, body);
+    const kesin = async (method: 'GET' | 'POST' | 'PATCH', url: string, body?: unknown, basliklar?: Record<string, string>) => {
+      const x = await dene(method, url, body, basliklar);
       if (x.durum !== 200) throw new Error(`${method} ${url} -> ${x.durum}: ${JSON.stringify(x.govde)}`);
       return x.govde;
     };
     return {
       get: (u) => kesin('GET', u),
-      post: (u, b) => kesin('POST', u, b ?? {}),
+      post: (u, b, h) => kesin('POST', u, b ?? {}, h),
       patch: (u, b) => kesin('PATCH', u, b ?? {}),
       dene,
     };

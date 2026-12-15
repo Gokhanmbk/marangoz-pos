@@ -3,16 +3,18 @@
    Bahçede güneş altında okunabilsin diye açık, yüksek kontrastlı tema ve büyük dokunma alanları. */
 
 :root {
-  --yesil: #3f7d34;
-  --yesil-koyu: #2f6127;
-  --yesil-acik: #e6f2e1;
-  --mavi: #1f7fae;
-  --mavi-acik: #e2f2fa;
+  /* Logodaki renkler: yaprak yeşili #79A040, su mavisi #4593C6, koyu gri #464C4D.
+     Düğmelerde beyaz yazı okunsun diye yeşil ve mavinin biraz koyusu kullanılır. */
+  --yesil: #557f2c;
+  --yesil-koyu: #3f6120;
+  --yesil-acik: #edf4e3;
+  --mavi: #2e7db3;
+  --mavi-acik: #e3f0f8;
   --turuncu: #c76a00;
   --turuncu-acik: #fff1dc;
   --kirmizi: #c0392b;
   --kirmizi-acik: #fde8e6;
-  --metin: #23272b;
+  --metin: #3a4042;
   --metin-ikincil: #5b636b;
   --cizgi: #d5dbd2;
   --zemin: #f4f6f2;
@@ -165,8 +167,9 @@ select:focus {
 }
 
 .marka img {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
 }
 
 .sekmeler {
@@ -276,11 +279,8 @@ select:focus {
 }
 
 .giris-marka img {
-  width: 56px;
-}
-
-.giris-marka h1 {
-  font-size: 1.5rem;
+  width: min(200px, 50vw);
+  height: auto;
 }
 
 .personel-izgara {
@@ -1445,4 +1445,58 @@ select:focus {
 
 .bildirim.hata {
   background: var(--kirmizi);
+}
+
+/* Bağlantı ve yazıcı durumu */
+button.baglanti {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.durum-bolum + .durum-bolum {
+  margin-top: 18px;
+}
+
+.durum-bolum h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.soluk {
+  color: var(--metin-ikincil);
+  font-size: 0.9rem;
+}
+
+.bekleyen-kart {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--cizgi, #ddd);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.bekleyen-kart.hatali {
+  border-color: #f3b4b4;
+  background: var(--kirmizi-acik);
+}
+
+.bekleyen-kart .dugmeler {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.satir.bekleyen {
+  background: var(--mavi-acik, #e4f1f8);
+  border-style: dashed;
+  margin-bottom: 4px;
+}
+
+.satir.bekleyen.hatali {
+  background: var(--kirmizi-acik);
 }

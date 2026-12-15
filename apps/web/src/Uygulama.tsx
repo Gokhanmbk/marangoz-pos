@@ -3,7 +3,7 @@ import type { Personel, Yetki } from '@marangoz/shared';
 import { api, canli, oturumDusunce, token } from './api';
 import { BildirimSaglayici } from './bilesenler/Bildirim';
 import { IslemSaglayici } from './bilesenler/Islem';
-import { useCanliBaglanti } from './kancalar';
+import { BaglantiDurumu } from './bilesenler/BaglantiDurumu';
 import { Giris } from './ekranlar/Giris';
 import { Salon } from './ekranlar/Salon';
 import { AdisyonEkrani } from './ekranlar/AdisyonEkrani';
@@ -36,7 +36,6 @@ function Kabuk() {
   const [personel, setPersonel] = useState<Personel | null>(null);
   const [yukleniyor, setYukleniyor] = useState(!!token.al());
   const [sayfa, setSayfa] = useState<Sayfa>({ ad: 'salon' });
-  const bagli = useCanliBaglanti();
 
   const oturumuKapat = () => {
     token.yaz(null);
@@ -82,7 +81,7 @@ function Kabuk() {
       <div className="kabuk">
         <header className="ust-bar">
           <div className="marka">
-            <img src="/logo.svg" alt="" />
+            <img src="/simge.png" alt="" />
             <span>Marangoz Bahçe Kafe</span>
           </div>
           <nav className="sekmeler">
@@ -99,9 +98,7 @@ function Kabuk() {
               ))}
           </nav>
           <div className="kullanici">
-            <span className={`baglanti ${bagli ? 'acik' : 'kapali'}`} title={bagli ? 'Sunucuya bağlı' : 'Sunucu bağlantısı yok'}>
-              {bagli ? 'Bağlı' : 'Bağlantı yok'}
-            </span>
+            <BaglantiDurumu />
             <span className="kullanici-ad">{personel.ad}</span>
             <button className="dugme hayalet" onClick={cikis}>
               Çıkış

@@ -26,7 +26,7 @@ export function useKaynak<T>(yol: string | null, ilgili?: (o: YayinOlayi) => boo
     setVeri(null);
     void yukle();
     return canli.dinle((o) => {
-      if (ilgiliRef.current?.(o)) void yukle();
+      if (ilgiliRef.current && (o.tip === 'yenile' || ilgiliRef.current(o))) void yukle();
     });
   }, [yukle]);
 

@@ -560,37 +560,51 @@ function PersonelYonetimi() {
   );
 }
 
+type IstasyonKaydi = {
+  id: string;
+  ad: string;
+  yazici_ip: string | null;
+  yedek_yazici_ip: string | null;
+  ekran_var: boolean;
+};
+
 function Istasyonlar() {
   const islem = useIslem();
-  const { veri, yukle } = useKaynak<{ id: string; ad: string; yazici_ip: string | null; ekran_var: boolean }[]>('/istasyonlar');
+  const { veri, yukle } = useKaynak<IstasyonKaydi[]>('/istasyonlar');
+  const ipAlani = (i: IstasyonKaydi, alan: 'yazici_ip' | 'yedek_yazici_ip', ornek: string) => (
+    <input
+      className="ip-alani"
+      defaultValue={i[alan] ?? ''}
+      placeholder={ornek}
+      onBlur={async (e) => {
+        const ip = e.target.value.trim() || null;
+        if (ip === i[alan]) return;
+        if (await islem(() => api.patch(`/yonetim/istasyonlar/${i.id}`, { [alan]: ip }), 'Kaydedildi')) yukle();
+      }}
+    />
+  );
   return (
     <div>
       <p className="aciklama">
-        Her hazırlık noktasının termal yazıcısının ağ adresini girin (ESC/POS, port 9100). Boş bırakılırsa siparişler yalnızca ekranda görünür.
+        Her hazırlık noktasının termal yazıcısının ağ adresini girin (ESC/POS, port 9100). Asıl yazıcı yanıt vermezse fiş yedek
+        yazıcıya basılır (örneğin mutfak yazıcısı arızalanınca pastane yazıcısı). İkisi de kapalıysa fiş kaybolmaz: sırada bekler,
+        yazıcı açılınca kendiliğinden basılır; sipariş bu arada mutfak ekranında görünür. Yazıcı boş bırakılırsa siparişler yalnızca
+        ekranda görünür.
       </p>
       <table className="tablo">
         <thead>
           <tr>
             <th>İstasyon</th>
             <th>Yazıcı IP adresi</th>
+            <th>Yedek yazıcı IP adresi</th>
           </tr>
         </thead>
         <tbody>
           {veri?.map((i) => (
             <tr key={i.id}>
               <td>{i.ad}</td>
-              <td>
-                <input
-                  className="ip-alani"
-                  defaultValue={i.yazici_ip ?? ''}
-                  placeholder="ör. 192.168.1.50"
-                  onBlur={async (e) => {
-                    const ip = e.target.value.trim() || null;
-                    if (ip === i.yazici_ip) return;
-                    if (await islem(() => api.patch(`/yonetim/istasyonlar/${i.id}`, { yazici_ip: ip }), 'Kaydedildi')) yukle();
-                  }}
-                />
-              </td>
+              <td>{ipAlani(i, 'yazici_ip', 'ör. 192.168.1.50')}</td>
+              <td>{ipAlani(i, 'yedek_yazici_ip', 'isteğe bağlı')}</td>
             </tr>
           ))}
         </tbody>

@@ -41,8 +41,7 @@ export function IslemSaglayici({ children }: { children: ReactNode }) {
         try {
           const sonuc = await fn(onay);
           if (basariMesaji) bildir(basariMesaji, 'basari');
-          const yh = (sonuc as any)?.yazdirma_hatalari as string[] | undefined;
-          yh?.forEach((m) => bildir(m, 'hata'));
+          // Yazıcı arızası tüm cihazlara ayrıca duyurulur (BaglantiDurumu); burada tekrar gösterilmez
           return sonuc;
         } catch (e) {
           if (e instanceof IstekHatasi && e.onayGerekli) {

@@ -36,8 +36,7 @@ export function Giris({ girisYapildi }: { girisYapildi: (p: Personel) => void })
     <div className="giris">
       <div className="giris-kart">
         <div className="giris-marka">
-          <img src="/logo.svg" alt="" />
-          <h1>Marangoz Bahçe Kafe</h1>
+          <img src="/logo.png" alt="Marangoz Bahçe Kafe" />
         </div>
         {!secili ? (
           <>

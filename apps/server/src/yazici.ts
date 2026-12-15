@@ -2,6 +2,8 @@ import net from 'node:net';
 import iconv from 'iconv-lite';
 
 export interface MutfakFisiYazdirma {
+  istasyon_id?: string;
+  adisyon_id?: string;
   istasyon_adi: string;
   yazici_ip: string | null;
   yazici_port: number;
@@ -13,6 +15,8 @@ export interface MutfakFisiYazdirma {
   satirlar: { miktar: number; urun_adi: string; secenekler: string[]; not: string | null }[];
   /** İptal fişi: mutfağa gönderilmiş ürün iptal edildiğinde */
   iptal?: boolean;
+  /** Yazıcı arızası yüzünden geç basılan fiş: üstüne uyarı basılır */
+  gecikme_dk?: number;
 }
 
 export interface Yazici {
@@ -37,6 +41,11 @@ export function escPosFisi(f: MutfakFisiYazdirma): Buffer {
   satir(f.iptal ? `*** IPTAL ***` : f.istasyon_adi.toLocaleUpperCase('tr-TR'));
   komut(GS, 0x21, 0x00);
   if (f.iptal) satir(f.istasyon_adi);
+  if (f.gecikme_dk) {
+    komut(ESC, 0x45, 1);
+    satir(`GECİKMELİ FİŞ (${f.gecikme_dk} dk önce)`);
+    komut(ESC, 0x45, 0);
+  }
   komut(GS, 0x21, 0x11);
   satir(f.masa_adi ? `MASA ${f.masa_adi}` : f.tur === 'paket' ? 'PAKET' : 'GEL-AL');
   komut(GS, 0x21, 0x00);
@@ -88,8 +97,11 @@ export class AgYazicisi implements Yazici {
 
 /** Testlerde ve yazıcısız ortamda kullanılan sahte yazıcı */
 export class BellekYazicisi implements Yazici {
-  fisler: MutfakFisiYazdirma[] = [];
+  fisler: (MutfakFisiYazdirma & { basilan_ip: string | null })[] = [];
+  /** Kapalıymış gibi davranacak yazıcı adresleri (testlerde arıza denemek için) */
+  kapali = new Set<string>();
   async yazdir(f: MutfakFisiYazdirma): Promise<void> {
-    this.fisler.push(f);
+    if (f.yazici_ip && this.kapali.has(f.yazici_ip)) throw new Error('yazıcı yanıt vermedi');
+    this.fisler.push({ ...f, basilan_ip: f.yazici_ip });
   }
 }
