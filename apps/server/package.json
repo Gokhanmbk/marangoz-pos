@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/migrate-cli.ts",
-    "db:seed": "tsx --env-file-if-exists=../../.env src/seed-cli.ts"
+    "db:seed": "tsx --env-file-if-exists=../../.env src/seed-cli.ts",
+    "menu:aktar": "tsx --env-file-if-exists=../../.env src/menu-aktar-cli.ts"
   },
   "dependencies": {
     "@fastify/static": "^8.0.0",
