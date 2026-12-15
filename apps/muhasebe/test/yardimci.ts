@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { havuzOlustur, type Db } from '../src/db';
 import { gocleriCalistir } from '../src/migrate';
 import { uygulamaOlustur } from '../src/app';
+import type { ModelIstemcisi } from '../src/ajan/model';
 
 export const TEST_DB = process.env.MUHASEBE_TEST_DATABASE_URL ?? 'postgres://marangoz:marangoz@localhost:5432/marangoz_muhasebe_test';
 
@@ -23,13 +24,13 @@ export interface MuhasebeOrtami {
 }
 
 /** Boş bir muhasebe veritabanı kurar. posDb verilmezse POS'a ulaşılamayan bir adres kullanılır. */
-export async function muhasebeKur(posDb?: Db): Promise<MuhasebeOrtami> {
+export async function muhasebeKur(posDb?: Db, modelIstemcisi?: ModelIstemcisi | null): Promise<MuhasebeOrtami> {
   const db = havuzOlustur(TEST_DB);
   await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await gocleriCalistir(db);
   const pos = posDb ?? havuzOlustur('postgres://yok:yok@127.0.0.1:1/yok', 1);
   pos.on('error', () => {});
-  const app = await uygulamaOlustur({ db, posDb: pos });
+  const app = await uygulamaOlustur({ db, posDb: pos, modelIstemcisi });
 
   const istemci = (token: string): Istemci => {
     const dene: Istemci['dene'] = async (method, url, body) => {

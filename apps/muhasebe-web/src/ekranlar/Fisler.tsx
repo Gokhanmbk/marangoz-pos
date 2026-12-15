@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Fis } from '@marangoz/shared';
-import { api, trTarih, trZaman } from '../api';
+import { api, trTarih, trZaman, dosyaAc } from '../api';
 import { DurumRozeti, Durum, HAZIRLAYAN_ADI, KAYNAK_ADI, Modal, Tutar, useIslem, useVeri, useYetki, useBildirim } from '../ortak';
 
 export function Fisler({ onayModu }: { onayModu?: boolean }) {
@@ -190,6 +190,11 @@ export function FisDetay({ id, kapat, degisti, ac }: { id: string; kapat: () => 
                   {f.belge_no && ` · ${f.belge_turu ?? 'Belge'} ${f.belge_no}`}
                   {f.belge_tarihi && ` (${trTarih(f.belge_tarihi)})`}
                 </div>
+                {f.belge_id && (
+                  <button className="baglanti" onClick={() => calistir(() => dosyaAc(`/belgeler/${f.belge_id}/icerik`))}>
+                    Belgeyi aç: {f.belge_adi}
+                  </button>
+                )}
               </div>
               <DurumRozeti d={f.durum} />
             </div>

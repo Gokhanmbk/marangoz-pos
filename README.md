@@ -34,7 +34,15 @@ Plan belgesi: "Marangoz Muhasebe: Claude ajanlı muhasebe programı planı" (Cla
 - **Raporlar:** mizan (Excel'e aktarma), hesap ekstresi (büyük defter), yönetim amaçlı gelir tablosu, aylık KDV özeti.
 - **Kullanıcılar:** Yönetici, Muhasebeci, Mali müşavir (salt okuma). Her işlem kim/ne zaman bilgisiyle değiştirilemez günlüğe yazılır; fişler sistem mi, kullanıcı mı, Claude mu tarafından hazırlandığını taşır.
 
-Sonraki aşamalar: Claude ajanları (kayıt, fatura okuma, kasa denetimi, sohbet), banka ekstresi mutabakatı, mali müşavir aylık paketi, Mikrogrup e-Fatura bağlantısı.
+**2. aşama: Claude ajanları** (menüde "Claude"). İlke: *Claude hazırlar, insan kesinleştirir.* Claude yalnızca okuyabilir ve taslak fiş hazırlayabilir; onay, silme, ayar, kullanıcı, e-Fatura, beyanname ve ödeme ona kapalıdır (`baglam.ts`). Claude, onu başlatan kişinin yetkisini de aşamaz (mali müşavirin sohbetinde taslak hazırlanmaz).
+
+- **Belge okuma:** fatura/fiş fotoğrafı, PDF veya e-Fatura XML yüklenir. Claude belgeyi okur, alıcının biz olduğunu ve mükerrer kayıt olmadığını kontrol eder, cariyi ve hesapları seçer, gerekçesi ve "kontrol edin" notuyla bir taslak fiş bırakır. Belge değiştirilemez şekilde saklanır ve fişten açılabilir. Aynı belge numarasıyla ikinci fiş hazırlanamaz.
+- **Kasa denetimi:** POS aktarımı ekranında her vardiya için "Claude ile denetle". Kasa farkı, iptal, ikram, indirim, ödeme iptali ve boş kapatılan masaları kişi bazında son 30 vardiyayla karşılaştırır, risk düzeyli kısa rapor yazar. Kayıt oluşturmaz.
+- **Sohbet:** "Bu ay ne kadar kâr ettik?" gibi sorular; Claude rakamları araçlarla defterden okur. Kullanıcı açıkça isterse taslak fiş hazırlayabilir.
+- **Maliyet ve günlük:** her çalışma model, token, maliyet (USD), çağrılan araçlar ve hazırlanan fişlerle kaydedilir. Ayarlar'dan ajanlar kapatılabilir ve aylık harcama sınırı (varsayılan 30 USD) konur.
+- Model `claude-opus-5-5`; araçlar kafedeki bilgisayarda çalışır (Messages API, elle yazılmış ajan döngüsü, `apps/muhasebe/src/ajan`). Güvenlik sınıflandırıcısı bir isteği reddederse sunucu tarafı yedek modele düşülür.
+
+Sonraki aşamalar: banka ekstresi mutabakatı, mali müşavir aylık paketi, Mikrogrup e-Fatura bağlantısı.
 
 ### Muhasebe kurulumu
 
@@ -59,6 +67,8 @@ POS_OKUMA_DATABASE_URL=postgres://marangoz_okuma:BAŞKA-BİR-ŞİFRE@localhost:5
 pnpm build
 pnpm muhasebe:start      # http://<sunucu-ip>:8090
 ```
+
+**Claude'u bağlamak:** [Anthropic Console](https://console.anthropic.com)'da bir API anahtarı oluşturun ve `.env` dosyasına `ANTHROPIC_API_KEY=...` satırı olarak ekleyip muhasebeyi yeniden başlatın. Anahtar yalnızca bu dosyada durur; ekranda, veritabanında veya günlüklerde görünmez. Ayarlar > Claude ajanları bölümünde "Bağlı" yazmalıdır.
 
 İlk açılışta ekran yönetici hesabını oluşturmanızı ister. Diğer kullanıcılar (muhasebeci, mali müşavir) Ayarlar > Kullanıcılar'dan eklenir. Windows'ta muhasebenin de bilgisayar açılınca başlaması için POS'u başlatan dosyanın yanına `pnpm muhasebe:start` çalıştıran ikinci bir başlatma kaydı eklenmelidir.
 

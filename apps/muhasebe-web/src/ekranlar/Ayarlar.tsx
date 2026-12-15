@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Hesap, MuhasebeAyarlari, MuhasebeKullanici, MuhasebeRolu } from '@marangoz/shared';
+import type { AjanDurumu, Hesap, MuhasebeAyarlari, MuhasebeKullanici, MuhasebeRolu } from '@marangoz/shared';
 import { MUHASEBE_ROL_ADLARI } from '@marangoz/shared';
-import { api } from '../api';
+import { api, usd } from '../api';
 import { Durum, Modal, useIslem, useVeri, useYetki } from '../ortak';
 
 export function Ayarlar() {
@@ -13,6 +13,7 @@ export function Ayarlar() {
         <h1>Ayarlar</h1>
       </header>
       <IsletmeAyarlari duzenlenebilir={ayarYetkisi} />
+      <ClaudeAyarlari duzenlenebilir={ayarYetkisi} />
       {kullaniciYetkisi && <Kullanicilar />}
       <KurulumBilgisi />
     </>
@@ -28,7 +29,10 @@ function IsletmeAyarlari({ duzenlenebilir }: { duzenlenebilir: boolean }) {
 
   const gonder = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await calistir(() => api.patch<MuhasebeAyarlari>('/ayarlar', a), 'Ayarlar kaydedildi');
+    if (!a) return;
+    // Claude ayarları kendi bölümünde kaydedilir
+    const { ajanlar_acik: _1, ajan_aylik_butce_usd: _2, ...isletme } = a;
+    const r = await calistir(() => api.patch<MuhasebeAyarlari>('/ayarlar', isletme), 'Ayarlar kaydedildi');
     if (r) setA(r);
   };
 
@@ -179,13 +183,85 @@ function Kullanicilar() {
   );
 }
 
+function ClaudeAyarlari({ duzenlenebilir }: { duzenlenebilir: boolean }) {
+  const ayar = useVeri<MuhasebeAyarlari>('/ayarlar');
+  const durum = useVeri<AjanDurumu>('/ajan/durum');
+  const [acik, setAcik] = useState(true);
+  const [butce, setButce] = useState('30');
+  const { mesgul, calistir } = useIslem();
+  useEffect(() => {
+    if (ayar.veri) {
+      setAcik(ayar.veri.ajanlar_acik);
+      setButce(String(ayar.veri.ajan_aylik_butce_usd));
+    }
+  }, [ayar.veri]);
+
+  const gonder = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await calistir(
+      () => api.patch('/ayarlar', { ajanlar_acik: acik, ajan_aylik_butce_usd: Number(butce.replace(',', '.')) }),
+      'Claude ayarları kaydedildi',
+    );
+    if (r) durum.yenile();
+  };
+
+  const d = durum.veri;
+  return (
+    <section className="bolum">
+      <h2>Claude ajanları</h2>
+      {d && (
+        <p>
+          {d.anahtar_tanimli ? (
+            <span className="isaret normal">Bağlı</span>
+          ) : (
+            <span className="isaret dikkat">API anahtarı tanımlı değil</span>
+          )}{' '}
+          Model: {d.model} · Bu ay harcanan: {usd(d.bu_ay_harcama_usd)} / {usd(d.aylik_butce_usd)}
+        </p>
+      )}
+      {d && !d.anahtar_tanimli && (
+        <div className="kutu dikkat">
+          <strong>Claude'u bağlamak için (sunucu bilgisayarda, bir kez):</strong>
+          <ol>
+            <li>Programın klasöründeki <code>.env</code> dosyasını Not Defteri ile açın.</li>
+            <li>
+              En alta <code>ANTHROPIC_API_KEY=</code> yazıp eşittirin hemen arkasına Anthropic Console'dan aldığınız anahtarı yapıştırın, kaydedin.
+            </li>
+            <li>Muhasebe programını kapatıp yeniden açın. Bu bölümde “Bağlı” yazar.</li>
+          </ol>
+          <p>Anahtarı kimseyle paylaşmayın, sohbete veya e-postaya yapıştırmayın; yalnızca bu dosyada durmalı.</p>
+        </div>
+      )}
+      <form onSubmit={gonder} className="form-izgara">
+        <label className="onay-kutusu genis-2">
+          <input type="checkbox" checked={acik} disabled={!duzenlenebilir} onChange={(e) => setAcik(e.target.checked)} />
+          Claude ajanları açık
+        </label>
+        <label>
+          Aylık harcama sınırı (ABD doları)
+          <input inputMode="decimal" value={butce} disabled={!duzenlenebilir} onChange={(e) => setButce(e.target.value)} />
+        </label>
+        <p className="soluk kucuk-yazi">
+          Sınır dolunca ay sonuna kadar yeni Claude işi başlamaz. Bir fatura okuma yaklaşık 5-15 sent, bir kasa denetimi 10-30 sent tutar; gerçek tutarlar Claude ekranındaki günlükte görünür.
+        </p>
+        {duzenlenebilir && (
+          <div className="eylemler genis-2">
+            <button className="dugme ana" disabled={mesgul}>
+              Kaydet
+            </button>
+          </div>
+        )}
+      </form>
+    </section>
+  );
+}
+
 function KurulumBilgisi() {
   return (
     <section className="bolum">
       <h2>Kurulum bilgisi</h2>
       <p className="soluk">
-        Muhasebe, POS ile aynı bilgisayarda ayrı bir programdır ve POS verisini yalnızca okur. Şifrenizi yönetici değiştirebilir. Claude ajanları
-        2. aşamada bu ekrandan açılacak.
+        Muhasebe, POS ile aynı bilgisayarda ayrı bir programdır ve POS verisini yalnızca okur. Şifrenizi yönetici değiştirebilir.
       </p>
     </section>
   );

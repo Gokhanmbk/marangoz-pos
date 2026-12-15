@@ -2,16 +2,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // POS'un kendi test ortamı: gerçek POS şeması, örnek menü ve API üzerinden satış
 import { ortamKur, ortamKapat, type Ortam, type Istemci as PosIstemci } from '../../server/test/yardimci';
 import { muhasebeKur, muhasebeKapat, type MuhasebeOrtami, type Istemci } from './yardimci';
+import { SahteModel } from './sahte-model';
 
 let pos: Ortam;
 let kasa: PosIstemci;
 let o: MuhasebeOrtami;
 let y: Istemci;
+const model = new SahteModel();
 
 beforeAll(async () => {
   pos = await ortamKur();
   kasa = await pos.giris('kasiyer');
-  o = await muhasebeKur(pos.db);
+  o = await muhasebeKur(pos.db, model);
   y = o.yonetici;
 });
 afterAll(async () => {
@@ -120,5 +122,24 @@ describe('POS gün sonu aktarımı', () => {
     } finally {
       await muhasebeKapat(yalniz);
     }
+  });
+});
+
+describe('Claude kasa denetimi', () => {
+  it('vardiyanın satış, kasa ve hassas işlem verisini okur, rapor yazar, kayıt oluşturmaz', async () => {
+    // Önceki test veritabanını sıfırladı: yeniden giriş
+    y = await o.giris('gokhan', 'cokgizli123');
+    const id = await vardiyaYap();
+    model.araclar(['pos_vardiya_ayrintisi', { vardiya_id: id }]).metin('Risk düzeyi: Normal\n- Kasada 5,00 TL eksik var.');
+    const s = await y.post(`/api/ajan/denetim/${id}`);
+    expect(s.metin).toContain('Risk düzeyi');
+    const veri = JSON.parse(model.sonAracSonuclari()[0].content);
+    expect(veri.vardiya.id).toBe(id);
+    expect(veri.kasa_hareketleri.some((k: any) => k.tur === 'masraf')).toBe(true);
+    expect(veri.personel.length).toBeGreaterThan(0);
+    // Denetim ajanına fiş hazırlama aracı verilmez
+    expect(model.istekler[0].tools!.map((t: any) => t.name)).not.toContain('taslak_fis_olustur');
+    const c = await y.get(`/api/ajan/calismalar?vardiya_id=${id}`);
+    expect(c[0]).toMatchObject({ ajan: 'denetim', durum: 'tamamlandi', olusan_fisler: [] });
   });
 });

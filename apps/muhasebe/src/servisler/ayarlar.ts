@@ -13,6 +13,9 @@ export const VARSAYILAN_AYARLAR: MuhasebeAyarlari = {
   vergi_no: '6121347192',
   // Kafede POS'tan gelen havale tahsilatlarının ve bankaya yatırılan nakdin gideceği hesap
   varsayilan_banka_hesabi: '102.01',
+  // Claude ajanları: anahtar tanımlıysa açık; aylık harcama sınırı (USD)
+  ajanlar_acik: true,
+  ajan_aylik_butce_usd: 30,
 };
 
 export async function ayarlariOku(c: Baglanti): Promise<MuhasebeAyarlari> {
@@ -31,6 +34,7 @@ export async function ayarlariYaz(c: Baglanti, b: Baglam, g: Partial<MuhasebeAya
       const h = await hesapBul(c, v as string);
       if (!h?.kayit_yapilabilir || !h.kod.startsWith('102.')) throw gecersiz('Varsayılan banka hesabı 102 altında bir alt hesap olmalı');
     }
+    if (k === 'ajan_aylik_butce_usd' && !((v as number) >= 0 && (v as number) <= 10000)) throw gecersiz('Aylık bütçe 0 ile 10.000 USD arasında olmalı');
     if (k === 'vergi_no' && !/^\d{10}$/.test(v as string)) throw gecersiz('Vergi no 10 haneli olmalı');
     await c.query(
       `INSERT INTO ayarlar (anahtar, deger) VALUES ($1, $2) ON CONFLICT (anahtar) DO UPDATE SET deger = EXCLUDED.deger, updated_at = now()`,

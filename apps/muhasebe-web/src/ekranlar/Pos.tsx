@@ -1,8 +1,17 @@
 import { useState } from 'react';
-import type { PosAktarimSonucu, PosVardiyasi } from '@marangoz/shared';
+import type { AjanCalismasi, AjanDurumu, PosAktarimSonucu, PosVardiyasi } from '@marangoz/shared';
 import { api, trZaman } from '../api';
 import { Durum, DurumRozeti, Tutar, useBildirim, useIslem, useVeri, useYetki } from '../ortak';
 import { FisDetay } from './Fisler';
+import { CalismaDetay } from './Claude';
+
+/** Denetim raporunun ilk satırındaki risk düzeyi */
+function riskDuzeyi(c: AjanCalismasi | undefined): [string, string] | null {
+  const m = c?.sonuc_metni?.match(/Risk düzeyi:\s*(Normal|Dikkat|Yüksek)/i);
+  if (!m) return null;
+  const d = m[1].toLocaleLowerCase('tr');
+  return [m[1], d === 'normal' ? 'normal' : d === 'dikkat' ? 'dikkat' : 'hata'];
+}
 
 const ALT_ADI: Record<string, string> = { satis: 'Satış', kasa: 'Kasa hareketleri', sayim: 'Sayım farkı' };
 
@@ -12,6 +21,24 @@ export function Pos() {
   const { mesgul, calistir } = useIslem();
   const bildir = useBildirim();
   const [acik, setAcik] = useState<string | null>(null);
+  const [rapor, setRapor] = useState<string | null>(null);
+  const [denetlenen, setDenetlenen] = useState<string | null>(null);
+  const ajan = useVeri<AjanDurumu>('/ajan/durum');
+  const denetimler = useVeri<AjanCalismasi[]>('/ajan/calismalar?ajan=denetim&limit=200');
+  const sonDenetim = new Map<string, AjanCalismasi>();
+  for (const c of denetimler.veri ?? []) if (c.vardiya_id && c.durum === 'tamamlandi' && !sonDenetim.has(c.vardiya_id)) sonDenetim.set(c.vardiya_id, c);
+  const claudeHazir = !!ajan.veri?.anahtar_tanimli && ajan.veri.acik;
+
+  const denetle = async (vardiyaId: string) => {
+    setDenetlenen(vardiyaId);
+    const r = await calistir(() => api.post<{ calisma_id: string; hata: string | null }>(`/ajan/denetim/${vardiyaId}`));
+    setDenetlenen(null);
+    if (!r) return;
+    if (r.hata) bildir(r.hata, 'hata');
+    else setRapor(r.calisma_id);
+    denetimler.yenile();
+    ajan.yenile();
+  };
 
   const ozetle = (s: PosAktarimSonucu) => {
     const taslak = s.fisler.filter((f) => f.durum === 'taslak').length;
@@ -58,6 +85,7 @@ export function Pos() {
                 <th className="sag">Tahsilat</th>
                 <th className="sag">Kasa farkı</th>
                 <th>Muhasebe</th>
+                <th className="sag">Kasa denetimi</th>
                 <th className="dar" />
               </tr>
             </thead>
@@ -86,6 +114,27 @@ export function Pos() {
                       </button>
                     ))}
                   </td>
+                  <td className="sag">
+                    {sonDenetim.has(v.vardiya_id) ? (
+                      <button className="fis-cipi" onClick={() => setRapor(sonDenetim.get(v.vardiya_id)!.id)}>
+                        Claude raporu
+                        {riskDuzeyi(sonDenetim.get(v.vardiya_id)) && (
+                          <span className={`isaret ${riskDuzeyi(sonDenetim.get(v.vardiya_id))![1]}`}>{riskDuzeyi(sonDenetim.get(v.vardiya_id))![0]}</span>
+                        )}
+                      </button>
+                    ) : (
+                      yazabilir && (
+                        <button
+                          className="dugme kucuk"
+                          disabled={mesgul || !claudeHazir}
+                          title={claudeHazir ? 'İptal, ikram, indirim ve kasa farkını Claude incelesin' : 'Claude bağlı değil (Ayarlar)'}
+                          onClick={() => denetle(v.vardiya_id)}
+                        >
+                          {denetlenen === v.vardiya_id ? 'Claude inceliyor…' : 'Claude ile denetle'}
+                        </button>
+                      )
+                    )}
+                  </td>
                   <td>
                     {!v.aktarildi && yazabilir && (
                       <button
@@ -109,6 +158,7 @@ export function Pos() {
           </table>
         )}
       </Durum>
+      {rapor && <CalismaDetay id={rapor} kapat={() => setRapor(null)} />}
       {acik && <FisDetay id={acik} kapat={() => setAcik(null)} degisti={yenile} ac={setAcik} />}
     </>
   );

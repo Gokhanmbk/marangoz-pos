@@ -262,3 +262,76 @@ export async function posBaglantisiVarMi(pos: Db): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Kasa denetimi için bir vardiyanın ayrıntısı. Yalnızca POS'tan okunur.
+ * Personel adları denetim için gereklidir; başka kişisel veri gönderilmez.
+ */
+export async function vardiyaDenetimVerisi(pos: Db, vardiyaId: string) {
+  const [vardiya] = await posSorgu(
+    pos,
+    `SELECT v.id, v.durum, v.acilis_zamani, v.kapanis_zamani, a.ad AS acan, k.ad AS kapatan, v.acilis_nakdi,
+       v.beklenen_nakit, v.sayilan_nakit, v.fark AS kasa_farki, v.aciklama AS kapanis_aciklamasi
+     FROM vardiyalar v JOIN personel a ON a.id = v.acan_personel_id LEFT JOIN personel k ON k.id = v.kapatan_personel_id
+     WHERE v.id = $1`,
+    [vardiyaId],
+  );
+  if (!vardiya) throw bulunamadi('POS vardiyası bulunamadı');
+  const satirKosulu = `FROM adisyon_satirlari s JOIN adisyonlar a ON a.id = s.adisyon_id JOIN personel p ON p.id = a.garson_id
+    WHERE a.vardiya_id = $1 AND s.deleted_at IS NULL`;
+  const [personel, odemeler, iptalOdemeler, hareketler, olaylar, ortalama] = await Promise.all([
+    posSorgu(
+      pos,
+      `SELECT p.ad AS personel, COUNT(DISTINCT a.id)::int AS adisyon,
+         COALESCE(SUM(s.tutar) FILTER (WHERE NOT s.iptal AND a.durum = 'kapali'), 0)::int AS satis,
+         COUNT(*) FILTER (WHERE s.iptal AND s.mutfaga_gonderim_zamani IS NOT NULL)::int AS iptal_adet,
+         COALESCE(SUM(s.brut_tutar) FILTER (WHERE s.iptal AND s.mutfaga_gonderim_zamani IS NOT NULL), 0)::int AS iptal_tutar,
+         COUNT(*) FILTER (WHERE s.ikram AND NOT s.iptal)::int AS ikram_adet,
+         COALESCE(SUM(s.brut_tutar) FILTER (WHERE s.ikram AND NOT s.iptal), 0)::int AS ikram_tutar,
+         COALESCE(SUM(s.indirim_tutari) FILTER (WHERE NOT s.iptal), 0)::int AS indirim_tutar
+       ${satirKosulu} GROUP BY p.ad ORDER BY satis DESC`,
+      [vardiyaId],
+    ),
+    posSorgu(pos, `SELECT yontem, COUNT(*)::int AS adet, SUM(tutar)::int AS tutar FROM odemeler WHERE vardiya_id = $1 AND NOT iptal AND deleted_at IS NULL GROUP BY yontem`, [vardiyaId]),
+    posSorgu(
+      pos,
+      `SELECT o.yontem, o.tutar, o.iptal_sebebi, p.ad AS alan, o.created_at AS zaman FROM odemeler o JOIN personel p ON p.id = o.personel_id
+       WHERE o.vardiya_id = $1 AND o.iptal ORDER BY o.created_at`,
+      [vardiyaId],
+    ),
+    posSorgu(
+      pos,
+      `SELECT h.tur, h.tutar, h.aciklama, h.belge_no, p.ad AS personel, h.created_at AS zaman FROM kasa_hareketleri h JOIN personel p ON p.id = h.personel_id
+       WHERE h.vardiya_id = $1 AND h.deleted_at IS NULL ORDER BY h.created_at`,
+      [vardiyaId],
+    ),
+    posSorgu(
+      pos,
+      `SELECT o.olay_tipi, o.zaman, a.no AS adisyon_no, p.ad AS yapan, op.ad AS onaylayan, o.sebep, o.onceki, o.sonraki
+       FROM siparis_olaylari o JOIN adisyonlar a ON a.id = o.adisyon_id
+       LEFT JOIN personel p ON p.id = o.personel_id LEFT JOIN personel op ON op.id = o.onaylayan_id
+       WHERE a.vardiya_id = $1 AND o.olay_tipi IN ('satir_iptal', 'ikram', 'indirim', 'odeme_iptal', 'bos_kapatildi', 'urun_aktarildi')
+       ORDER BY o.zaman LIMIT 300`,
+      [vardiyaId],
+    ),
+    posSorgu(
+      pos,
+      `WITH son AS (
+         SELECT v.id, v.fark FROM vardiyalar v WHERE v.durum = 'kapali' AND v.id <> $1 AND v.deleted_at IS NULL
+         ORDER BY v.kapanis_zamani DESC LIMIT 30),
+       t AS (
+         SELECT son.id, son.fark,
+           COALESCE(SUM(s.tutar) FILTER (WHERE NOT s.iptal AND a.durum = 'kapali'), 0) AS satis,
+           COALESCE(SUM(s.brut_tutar) FILTER (WHERE s.iptal AND s.mutfaga_gonderim_zamani IS NOT NULL), 0) AS iptal,
+           COALESCE(SUM(s.brut_tutar) FILTER (WHERE s.ikram AND NOT s.iptal), 0) AS ikram,
+           COALESCE(SUM(s.indirim_tutari) FILTER (WHERE NOT s.iptal), 0) AS indirim
+         FROM son LEFT JOIN adisyonlar a ON a.vardiya_id = son.id LEFT JOIN adisyon_satirlari s ON s.adisyon_id = a.id AND s.deleted_at IS NULL
+         GROUP BY son.id, son.fark)
+       SELECT COUNT(*)::int AS vardiya_sayisi, ROUND(AVG(satis))::int AS ort_satis, ROUND(AVG(iptal))::int AS ort_iptal,
+         ROUND(AVG(ikram))::int AS ort_ikram, ROUND(AVG(indirim))::int AS ort_indirim,
+         ROUND(AVG(ABS(COALESCE(fark, 0))))::int AS ort_mutlak_kasa_farki FROM t`,
+      [vardiyaId],
+    ),
+  ]);
+  return { vardiya, personel, odemeler, iptal_edilen_odemeler: iptalOdemeler, kasa_hareketleri: hareketler, hassas_islemler: olaylar, son_30_vardiya_ortalamasi: ortalama[0] };
+}

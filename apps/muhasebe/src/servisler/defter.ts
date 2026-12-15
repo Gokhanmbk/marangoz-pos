@@ -117,7 +117,8 @@ export async function cariGuncelle(c: Baglanti, b: Baglam, id: string, g: CariGi
 
 const FIS_SQL = `SELECT f.id, f.yevmiye_no, f.tarih, f.aciklama, f.durum, f.kaynak, f.kaynak_ref, f.kaynak_alt,
   f.belge_turu, f.belge_no, f.belge_tarihi, f.hazirlayan_turu, hk.ad AS hazirlayan_adi, f.gerekce, f.inceleme_notu,
-  f.onaylayan_turu, ok.ad AS onaylayan_adi, f.onay_zamani, f.red_sebebi, f.ters_kaydi_fis_id,
+  f.onaylayan_turu, ok.ad AS onaylayan_adi, f.onay_zamani, f.red_sebebi, f.ters_kaydi_fis_id, f.belge_id, f.ajan_calisma_id,
+  (SELECT b.ad FROM belgeler b WHERE b.id = f.belge_id) AS belge_adi,
   (SELECT t.id FROM fisler t WHERE t.ters_kaydi_fis_id = f.id AND t.durum <> 'reddedildi' LIMIT 1) AS ters_kayit_id,
   f.created_at,
   COALESCE((SELECT SUM(borc) FROM fis_satirlari WHERE fis_id = f.id), 0)::int AS borc_toplami,
@@ -218,6 +219,7 @@ export interface FisSecenekleri {
   ters_kaydi_fis_id?: string;
   /** Ajanın hazırladığı fişler için 'claude' */
   hazirlayan?: Aktor;
+  belge_id?: string | null;
 }
 
 /** Taslak fiş oluşturur. Fiş onaylanana kadar deftere (mizan, rapor) girmez. */
@@ -226,16 +228,17 @@ export async function fisOlustur(c: Baglanti, b: Baglam, g: FisGirdisi, s: FisSe
   fisBasligiDogrula(g);
   await satirlariDogrula(c, g.satirlar);
   const id = yeniId();
-  const hazirlayan: Aktor = s.hazirlayan ?? (b.tur === 'kullanici' ? 'kullanici' : 'sistem');
+  const hazirlayan: Aktor = s.hazirlayan ?? (b.tur === 'kullanici' ? 'kullanici' : b.tur === 'claude' ? 'claude' : 'sistem');
+  const kaynak = s.kaynak ?? (b.tur === 'claude' ? 'ajan' : 'elle');
   await c.query(
     `INSERT INTO fisler (id, tarih, aciklama, kaynak, kaynak_ref, kaynak_alt, belge_turu, belge_no, belge_tarihi,
-       hazirlayan_turu, hazirlayan_id, gerekce, inceleme_notu, ters_kaydi_fis_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+       hazirlayan_turu, hazirlayan_id, gerekce, inceleme_notu, ters_kaydi_fis_id, ajan_calisma_id, belge_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
     [
       id,
       g.tarih,
       g.aciklama.trim(),
-      s.kaynak ?? 'elle',
+      kaynak,
       s.kaynak_ref ?? null,
       s.kaynak_alt ?? null,
       g.belge_turu?.trim() || null,
@@ -246,10 +249,12 @@ export async function fisOlustur(c: Baglanti, b: Baglam, g: FisGirdisi, s: FisSe
       s.gerekce ?? null,
       s.inceleme_notu ?? null,
       s.ters_kaydi_fis_id ?? null,
+      b.tur === 'claude' ? b.calismaId : null,
+      s.belge_id ?? null,
     ],
   );
   await satirlariYaz(c, id, g.satirlar);
-  await gunlugeYaz(c, b, 'fisler', id, 'taslak_olusturuldu', { kaynak: s.kaynak ?? 'elle', aciklama: g.aciklama });
+  await gunlugeYaz(c, b, 'fisler', id, 'taslak_olusturuldu', { kaynak, aciklama: g.aciklama });
   return id;
 }
 

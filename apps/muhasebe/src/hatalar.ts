@@ -1,4 +1,4 @@
-export type HataKodu = 'YETKISIZ' | 'OTURUM_GEREKLI' | 'GECERSIZ' | 'BULUNAMADI' | 'CAKISMA' | 'POS_ULASILAMIYOR';
+export type HataKodu = 'YETKISIZ' | 'OTURUM_GEREKLI' | 'GECERSIZ' | 'BULUNAMADI' | 'CAKISMA' | 'POS_ULASILAMIYOR' | 'AJAN_KAPALI' | 'BUTCE_DOLDU';
 
 export class IsHatasi extends Error {
   constructor(

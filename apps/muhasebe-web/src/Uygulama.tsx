@@ -12,6 +12,7 @@ import { Cariler } from './ekranlar/Cariler';
 import { HesapPlani } from './ekranlar/HesapPlani';
 import { Raporlar } from './ekranlar/Raporlar';
 import { Ayarlar } from './ekranlar/Ayarlar';
+import { Claude } from './ekranlar/Claude';
 
 /** Basit adres çubuğu yönlendirmesi: #/fisler?durum=taslak */
 function useRota(): [string, URLSearchParams] {
@@ -70,6 +71,7 @@ const MENU: Array<[string, string]> = [
   ['/', 'Özet'],
   ['/onay', 'Onay bekleyenler'],
   ['/fisler', 'Yevmiye fişleri'],
+  ['/claude', 'Claude'],
   ['/pos', 'POS aktarımı'],
   ['/cariler', 'Cariler'],
   ['/hesaplar', 'Hesap planı'],
@@ -90,6 +92,7 @@ function Kabuk({ kullanici, cikis }: { kullanici: MuhasebeKullanici; cikis: () =
   else if (yol === '/fis/yeni') ekran = <FisFormu />;
   else if (yol.startsWith('/fis/duzelt/')) ekran = <FisFormu id={yol.split('/')[3]} />;
   else if (yol === '/pos') ekran = <Pos />;
+  else if (yol === '/claude') ekran = <Claude sekme={sorgu.get('sekme') ?? 'belge'} />;
   else if (yol === '/cariler') ekran = <Cariler />;
   else if (yol === '/hesaplar') ekran = <HesapPlani />;
   else if (yol === '/raporlar') ekran = <Raporlar sekme={sorgu.get('sekme') ?? 'mizan'} kod={sorgu.get('kod') ?? ''} />;

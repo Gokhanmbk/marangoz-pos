@@ -11,6 +11,8 @@ import * as defter from './servisler/defter';
 import * as rapor from './servisler/raporlar';
 import * as pos from './servisler/pos';
 import { ayarlariOku, ayarlariYaz } from './servisler/ayarlar';
+import type { ModelIstemcisi } from './ajan/model';
+import * as ajan from './ajan/ajanlar';
 
 export interface UygulamaSecenekleri {
   db: Db;
@@ -19,6 +21,8 @@ export interface UygulamaSecenekleri {
   oturumSuresiSaat?: number;
   webKlasoru?: string;
   log?: boolean;
+  /** Claude API istemcisi; anahtar yoksa null (ajanlar kapalı) */
+  modelIstemcisi?: ModelIstemcisi | null;
 }
 
 declare module 'fastify' {
@@ -30,6 +34,14 @@ declare module 'fastify' {
 function baglam(req: FastifyRequest): Baglam {
   if (!req.muhasebeBaglami) throw new IsHatasi(401, 'Oturum açılmamış', 'OTURUM_GEREKLI');
   return req.muhasebeBaglami;
+}
+
+/** Ajanları yalnızca taslak hazırlayabilen (defter.yaz yetkili) bir kullanıcı başlatabilir */
+function ajanBaslatan(req: FastifyRequest) {
+  const b = baglam(req);
+  yetkiGerekli(b, 'defter.yaz');
+  if (b.tur !== 'kullanici') throw new IsHatasi(403, 'Ajanı bir kullanıcı başlatmalı', 'YETKISIZ');
+  return b.kullanici;
 }
 
 function okuyucu(req: FastifyRequest): Baglam {
@@ -80,6 +92,7 @@ function aralikOku(q: unknown): [string, string] {
 export async function uygulamaOlustur(s: UygulamaSecenekleri): Promise<FastifyInstance> {
   const app = Fastify({ logger: s.log ? { level: 'info' } : false });
   const { db, posDb } = s;
+  const ortam = { db, posDb, istemci: s.modelIstemcisi ?? null };
   const sure = s.oturumSuresiSaat ?? 12;
   app.decorateRequest('muhasebeBaglami', null);
 
@@ -283,6 +296,55 @@ export async function uygulamaOlustur(s: UygulamaSecenekleri): Promise<FastifyIn
       });
       api.post('/pos/vardiyalar/:id/aktar', async (req) => pos.vardiyaAktar(posDb, db, baglam(req), idParam.parse(req.params).id));
       api.post('/pos/aktar', async (req) => pos.tumunuAktar(posDb, db, baglam(req)));
+
+      // Belgeler ve Claude ajanları ------------------------------------------
+      api.post('/belgeler', { bodyLimit: 15 * 1024 * 1024 }, async (req) => {
+        const k = ajanBaslatan(req);
+        const g = z.object({ ad: z.string().min(1), mime: z.string(), veri_base64: z.string().min(1) }).parse(req.body);
+        return ajan.belgeKaydet(db, k, { ad: g.ad, mime: g.mime, veri: Buffer.from(g.veri_base64, 'base64') });
+      });
+      api.get('/belgeler/:id/icerik', async (req, reply) => {
+        okuyucu(req);
+        const b = await ajan.belgeIcerigi(db, idParam.parse(req.params).id);
+        return reply
+          .header('Content-Type', b.mime)
+          .header('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(b.ad)}`)
+          .header('X-Content-Type-Options', 'nosniff')
+          .header('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'")
+          .send(b.icerik);
+      });
+      api.get('/ajan/durum', async (req) => {
+        okuyucu(req);
+        return ajan.ajanDurumu(db, ortam.istemci);
+      });
+      api.get('/ajan/calismalar', async (req) => {
+        okuyucu(req);
+        const q = z
+          .object({ ajan: z.enum(['belge', 'denetim', 'danisman']).optional(), vardiya_id: z.string().optional(), belge_id: z.string().uuid().optional(), limit: z.coerce.number().int().optional() })
+          .parse(req.query);
+        return ajan.calismalar(db, q);
+      });
+      api.get('/ajan/calismalar/:id', async (req) => {
+        okuyucu(req);
+        return ajan.calisma(db, idParam.parse(req.params).id);
+      });
+      api.post('/ajan/belge/:id', async (req) => {
+        const k = ajanBaslatan(req);
+        const { not } = z.object({ not: z.string().max(1000).nullish() }).parse(req.body ?? {});
+        return ajan.belgeOku(ortam, k, idParam.parse(req.params).id, not);
+      });
+      api.post('/ajan/denetim/:id', async (req) => {
+        const k = ajanBaslatan(req);
+        return ajan.kasaDenetle(ortam, k, idParam.parse(req.params).id);
+      });
+      api.post('/ajan/sohbet', async (req) => {
+        // Sohbeti salt okuma yetkili mali müşavir de kullanabilir; taslak hazırlatamaz
+        const b = okuyucu(req);
+        if (b.tur !== 'kullanici') throw new IsHatasi(403, 'Ajanı bir kullanıcı başlatmalı', 'YETKISIZ');
+        const k = b.kullanici;
+        const g = z.object({ soru: z.string().min(1).max(4000), sohbet_id: z.string().uuid().nullish() }).parse(req.body);
+        return ajan.danismanaSor(ortam, k, g.soru, g.sohbet_id);
+      });
 
       // Ayarlar ve kullanıcılar ----------------------------------------------
       api.get('/ayarlar', async (req) => {

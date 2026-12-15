@@ -106,6 +106,11 @@ export interface Fis {
   ters_kaydi_fis_id: string | null;
   /** Bu fişi düzelten ters kaydın kimliği (varsa) */
   ters_kayit_id: string | null;
+  /** Fişin dayandığı yüklenmiş belge (fatura görseli, PDF, XML) */
+  belge_id?: string | null;
+  belge_adi?: string | null;
+  /** Fişi hazırlayan Claude çalışması */
+  ajan_calisma_id?: string | null;
   created_at: string;
   borc_toplami: number;
   alacak_toplami: number;
@@ -206,4 +211,51 @@ export interface MuhasebeAyarlari {
   vergi_no: string;
   /** POS havale tahsilatları ve bankaya yatırılan nakit bu hesaba yazılır */
   varsayilan_banka_hesabi: string;
+  /** Claude ajanları açık mı */
+  ajanlar_acik: boolean;
+  /** Ajanların aylık harcama sınırı (ABD doları); aşılınca yeni çalışma başlamaz */
+  ajan_aylik_butce_usd: number;
+}
+
+export type AjanTuru = 'belge' | 'denetim' | 'danisman';
+
+export interface AjanCalismasi {
+  id: string;
+  ajan: AjanTuru;
+  durum: 'calisiyor' | 'tamamlandi' | 'hata';
+  baslatan_adi: string | null;
+  model: string;
+  baslik: string;
+  belge_id: string | null;
+  belge_adi: string | null;
+  vardiya_id: string | null;
+  sonuc_metni: string | null;
+  hata: string | null;
+  arac_cagrilari: Array<{ ad: string; hata: boolean; ozet: string }>;
+  olusan_fisler: string[];
+  giris_token: number;
+  cikis_token: number;
+  maliyet_usd: number;
+  created_at: string;
+  updated_at: string;
+  /** Danışman sohbetinde görünen mesajlar */
+  sohbet?: Array<{ rol: 'kullanici' | 'claude'; metin: string }>;
+}
+
+export interface AjanDurumu {
+  anahtar_tanimli: boolean;
+  acik: boolean;
+  model: string;
+  bu_ay_harcama_usd: number;
+  aylik_butce_usd: number;
+}
+
+export interface Belge {
+  id: string;
+  ad: string;
+  mime: string;
+  boyut: number;
+  created_at: string;
+  /** Aynı dosya daha önce yüklendiyse true */
+  zaten_vardi?: boolean;
 }

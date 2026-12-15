@@ -44,6 +44,31 @@ export const api = {
   patch: <T>(yol: string, govde: unknown) => istek<T>('PATCH', yol, govde),
 };
 
+/** Oturum gerektiren bir dosyayı (ör. yüklenen fatura) yeni sekmede açar */
+export async function dosyaAc(yol: string) {
+  const sekme = window.open('', '_blank');
+  const r = await fetch(`/api${yol}`, { headers: { authorization: `Bearer ${token.al()}` } });
+  if (!r.ok) {
+    sekme?.close();
+    throw new IstekHatasi(r.status, undefined, 'Dosya açılamadı');
+  }
+  const url = URL.createObjectURL(await r.blob());
+  if (sekme) sekme.location.href = url;
+  else window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Dosyayı base64 metne çevirir (yükleme için) */
+export const base64Oku = (f: File) =>
+  new Promise<string>((coz, reddet) => {
+    const r = new FileReader();
+    r.onload = () => coz(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reddet(new Error('Dosya okunamadı'));
+    r.readAsDataURL(f);
+  });
+
+export const usd = (x: number) => `${x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+
 /** "2026-12-15" -> "15.12.2026" */
 export const trTarih = (t: string | null | undefined) => (t ? t.slice(0, 10).split('-').reverse().join('.') : '');
 export const trZaman = (t: string | null | undefined) =>
