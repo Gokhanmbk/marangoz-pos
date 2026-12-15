@@ -117,10 +117,14 @@ export async function uygulamaOlustur(s: UygulamaSecenekleri): Promise<FastifyIn
   }, { prefix: '/api' });
 
   if (s.webKlasoru) {
-    await app.register(fastifyStatic, { root: s.webKlasoru, wildcard: false });
-    // Tek sayfa uygulama: bilinmeyen yollar index.html'e düşer
+    // Dosyalar istek anında diskten okunur; yeni derleme sunucuyu yeniden başlatmadan yayınlanır
+    await app.register(fastifyStatic, { root: s.webKlasoru });
+    // Tek sayfa uygulama: bilinmeyen sayfa yolları index.html'e düşer, eksik dosyalar 404 döner
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith('/api/')) return reply.status(404).send({ hata: 'Bulunamadı', kod: 'BULUNAMADI' });
+      const yol = req.url.split('?')[0];
+      if (yol.startsWith('/api/') || yol.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(yol)) {
+        return reply.status(404).send({ hata: 'Bulunamadı', kod: 'BULUNAMADI' });
+      }
       return reply.sendFile('index.html');
     });
   }

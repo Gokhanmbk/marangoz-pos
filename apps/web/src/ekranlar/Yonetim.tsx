@@ -1,0 +1,465 @@
+import { useEffect, useRef, useState } from 'react';
+import { ROL_ADLARI, ROLLER, kurusaCevir, tl, type BolgeOzeti, type Menu, type Rol } from '@marangoz/shared';
+import { api } from '../api';
+import { useIslem } from '../bilesenler/Islem';
+import { Modal } from '../bilesenler/Modal';
+import { useKaynak } from '../kancalar';
+
+type Sekme = 'urunler' | 'masalar' | 'personel' | 'istasyonlar';
+
+export function Yonetim() {
+  const [sekme, setSekme] = useState<Sekme>('urunler');
+  const sekmeler: [Sekme, string][] = [
+    ['urunler', 'Ürünler ve fiyatlar'],
+    ['masalar', 'Masa planı'],
+    ['personel', 'Personel'],
+    ['istasyonlar', 'Yazıcılar'],
+  ];
+  return (
+    <div className="yonetim">
+      <div className="bolge-sekmeleri">
+        {sekmeler.map(([k, v]) => (
+          <button key={k} className={`sekme-hap ${sekme === k ? 'aktif' : ''}`} onClick={() => setSekme(k)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      {sekme === 'urunler' && <Urunler />}
+      {sekme === 'masalar' && <MasaPlaniDuzenle />}
+      {sekme === 'personel' && <PersonelYonetimi />}
+      {sekme === 'istasyonlar' && <Istasyonlar />}
+    </div>
+  );
+}
+
+interface YonetimUrunu {
+  id: string;
+  kategori_id: string;
+  ad: string;
+  fiyat: number;
+  kdv_orani: number;
+  istasyon_id: string | null;
+  aktif: boolean;
+  sira: number;
+  secenek_grubu_idleri: string[];
+}
+
+function Urunler() {
+  const islem = useIslem();
+  const { veri: urunler, yukle } = useKaynak<YonetimUrunu[]>('/yonetim/urunler', (o) => o.tip === 'menu');
+  const { veri: menu } = useKaynak<Menu>('/menu', (o) => o.tip === 'menu');
+  const { veri: istasyonlar } = useKaynak<{ id: string; ad: string }[]>('/istasyonlar');
+  const [duzenlenen, setDuzenlenen] = useState<Partial<YonetimUrunu> | null>(null);
+
+  if (!urunler || !menu || !istasyonlar) return <div className="ortala">Yükleniyor…</div>;
+
+  const kaydet = async (u: Partial<YonetimUrunu>) => {
+    const govde = {
+      kategori_id: u.kategori_id,
+      ad: u.ad,
+      fiyat: u.fiyat,
+      kdv_orani: u.kdv_orani,
+      istasyon_id: u.istasyon_id ?? null,
+      aktif: u.aktif ?? true,
+      sira: u.sira ?? 0,
+      secenek_grubu_idleri: u.secenek_grubu_idleri ?? [],
+    };
+    const r = await islem(() => (u.id ? api.patch(`/yonetim/urunler/${u.id}`, govde) : api.post('/yonetim/urunler', govde)), 'Kaydedildi');
+    if (r) {
+      setDuzenlenen(null);
+      yukle();
+    }
+  };
+
+  return (
+    <div>
+      <div className="satir-dugmeler">
+        <button
+          className="dugme ana"
+          onClick={() => setDuzenlenen({ kategori_id: menu.kategoriler[0]?.id, kdv_orani: 10, aktif: true, sira: 0, secenek_grubu_idleri: [] })}
+        >
+          + Yeni ürün
+        </button>
+      </div>
+      {menu.kategoriler.map((k) => (
+        <section key={k.id} className="yonetim-bolum">
+          <h3 style={{ borderColor: k.renk }}>{k.ad}</h3>
+          <table className="tablo">
+            <thead>
+              <tr>
+                <th>Ürün</th>
+                <th>İstasyon</th>
+                <th className="sag">KDV</th>
+                <th className="sag">Fiyat</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {urunler
+                .filter((u) => u.kategori_id === k.id)
+                .map((u) => (
+                  <tr key={u.id} className="tiklanir" onClick={() => setDuzenlenen(u)}>
+                    <td>{u.ad}</td>
+                    <td>{istasyonlar.find((i) => i.id === u.istasyon_id)?.ad ?? 'Doğrudan servis'}</td>
+                    <td className="sag">%{u.kdv_orani}</td>
+                    <td className="sag">{tl(u.fiyat)}</td>
+                    <td>{u.aktif ? 'Satışta' : <span className="etiket gri">Pasif</span>}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+      {duzenlenen && (
+        <UrunFormu urun={duzenlenen} menu={menu} istasyonlar={istasyonlar} kapat={() => setDuzenlenen(null)} kaydet={kaydet} />
+      )}
+    </div>
+  );
+}
+
+function UrunFormu(p: {
+  urun: Partial<YonetimUrunu>;
+  menu: Menu;
+  istasyonlar: { id: string; ad: string }[];
+  kapat: () => void;
+  kaydet: (u: Partial<YonetimUrunu>) => void;
+}) {
+  const [u, setU] = useState(p.urun);
+  const [fiyat, setFiyat] = useState(p.urun.fiyat != null ? (p.urun.fiyat / 100).toFixed(2).replace('.', ',') : '');
+  const f = kurusaCevir(fiyat);
+  return (
+    <Modal
+      baslik={u.id ? u.ad ?? 'Ürün' : 'Yeni ürün'}
+      kapat={p.kapat}
+      alt={
+        <button className="dugme ana" disabled={!u.ad?.trim() || f == null} onClick={() => p.kaydet({ ...u, ad: u.ad!.trim(), fiyat: f! })}>
+          Kaydet
+        </button>
+      }
+    >
+      <label className="alan">
+        <span>Ürün adı</span>
+        <input value={u.ad ?? ''} maxLength={100} onChange={(e) => setU({ ...u, ad: e.target.value })} />
+      </label>
+      <div className="iki-sutun">
+        <label className="alan">
+          <span>Fiyat (KDV dahil, ₺)</span>
+          <input inputMode="decimal" value={fiyat} onChange={(e) => setFiyat(e.target.value)} />
+        </label>
+        <label className="alan">
+          <span>KDV oranı</span>
+          <select value={u.kdv_orani} onChange={(e) => setU({ ...u, kdv_orani: Number(e.target.value) })}>
+            {[0, 1, 10, 20].map((k) => (
+              <option key={k} value={k}>
+                %{k}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="alan">
+          <span>Kategori</span>
+          <select value={u.kategori_id} onChange={(e) => setU({ ...u, kategori_id: e.target.value })}>
+            {p.menu.kategoriler.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.ad}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="alan">
+          <span>Hazırlandığı yer</span>
+          <select value={u.istasyon_id ?? ''} onChange={(e) => setU({ ...u, istasyon_id: e.target.value || null })}>
+            <option value="">Doğrudan servis (fiş basılmaz)</option>
+            {p.istasyonlar.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.ad}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="aciklama">Seçenek grupları</p>
+      <div className="secenek-dugmeler">
+        {p.menu.secenek_gruplari.map((g) => {
+          const var_ = u.secenek_grubu_idleri?.includes(g.id);
+          return (
+            <button
+              key={g.id}
+              className={`secenek ${var_ ? 'secili' : ''}`}
+              onClick={() =>
+                setU({
+                  ...u,
+                  secenek_grubu_idleri: var_
+                    ? u.secenek_grubu_idleri!.filter((x) => x !== g.id)
+                    : [...(u.secenek_grubu_idleri ?? []), g.id],
+                })
+              }
+            >
+              {g.ad}
+            </button>
+          );
+        })}
+      </div>
+      <label className="onay-kutusu">
+        <input type="checkbox" checked={u.aktif ?? true} onChange={(e) => setU({ ...u, aktif: e.target.checked })} />
+        Satışta
+      </label>
+      <p className="kucuk-metin">Fiyat değişikliği açık hesaplardaki ürünleri etkilemez; her değişiklik kayıt altına alınır.</p>
+    </Modal>
+  );
+}
+
+/** Sürükle-bırak masa yerleşimi. Konumlar bırakınca kaydedilir. */
+function MasaPlaniDuzenle() {
+  const islem = useIslem();
+  const { veri, yukle } = useKaynak<{ bolgeler: BolgeOzeti[] }>('/salon', (o) => o.tip === 'salon');
+  const [bolgeId, setBolgeId] = useState<string | null>(null);
+  const [konumlar, setKonumlar] = useState<Record<string, { x: number; y: number }>>({});
+  const [secili, setSecili] = useState<string | null>(null);
+  const surukle = useRef<{ id: string; dx: number; dy: number } | null>(null);
+  const planRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (veri && !bolgeId) setBolgeId(veri.bolgeler[0]?.id ?? null);
+  }, [veri, bolgeId]);
+
+  if (!veri) return <div className="ortala">Yükleniyor…</div>;
+  const bolge = veri.bolgeler.find((b) => b.id === bolgeId) ?? veri.bolgeler[0];
+  if (!bolge) return null;
+  const konum = (m: BolgeOzeti['masalar'][number]) => konumlar[m.id] ?? { x: m.x, y: m.y };
+  const IZGARA = 10;
+
+  const basla = (e: React.PointerEvent, m: BolgeOzeti['masalar'][number]) => {
+    const k = konum(m);
+    const r = planRef.current!.getBoundingClientRect();
+    surukle.current = { id: m.id, dx: e.clientX - r.left - k.x, dy: e.clientY - r.top - k.y };
+    setSecili(m.id);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const tasi = (e: React.PointerEvent) => {
+    const s = surukle.current;
+    if (!s) return;
+    const r = planRef.current!.getBoundingClientRect();
+    const x = Math.max(0, Math.round((e.clientX - r.left - s.dx) / IZGARA) * IZGARA);
+    const y = Math.max(0, Math.round((e.clientY - r.top - s.dy) / IZGARA) * IZGARA);
+    setKonumlar((k) => ({ ...k, [s.id]: { x, y } }));
+  };
+  const birak = async () => {
+    const s = surukle.current;
+    surukle.current = null;
+    if (!s || !konumlar[s.id]) return;
+    await islem(() => api.patch(`/yonetim/masalar/${s.id}`, konumlar[s.id]));
+  };
+
+  const masaEkle = async () => {
+    const ad = prompt('Masa adı (ör. B17)');
+    if (!ad?.trim()) return;
+    const r = await islem(
+      () =>
+        api.post('/yonetim/masalar', {
+          bolge_id: bolge.id,
+          ad: ad.trim(),
+          kapasite: 4,
+          x: 20,
+          y: 20,
+          genislik: 120,
+          yukseklik: 100,
+          sekil: 'kare',
+        }),
+      'Masa eklendi',
+    );
+    if (r) yukle();
+  };
+
+  const seciliMasa = bolge.masalar.find((m) => m.id === secili);
+  const masaGuncelle = async (v: Record<string, unknown>) => {
+    if (await islem(() => api.patch(`/yonetim/masalar/${secili}`, v))) yukle();
+  };
+  const masaSil = async () => {
+    if (!seciliMasa || !confirm(`${seciliMasa.ad} silinsin mi?`)) return;
+    if (await islem(() => api.delete(`/yonetim/masalar/${secili}`), 'Masa silindi')) {
+      setSecili(null);
+      yukle();
+    }
+  };
+
+  return (
+    <div>
+      <div className="satir-dugmeler">
+        {veri.bolgeler.map((b) => (
+          <button key={b.id} className={`sekme-hap ${b.id === bolge.id ? 'aktif' : ''}`} onClick={() => setBolgeId(b.id)}>
+            {b.ad}
+          </button>
+        ))}
+        <button className="dugme ana" onClick={masaEkle}>
+          + Masa ekle
+        </button>
+        <span className="kucuk-metin">Masaları sürükleyerek yerleştirin; bıraktığınızda kaydedilir.</span>
+      </div>
+      {seciliMasa && (
+        <div className="masa-ayar">
+          <strong>{seciliMasa.ad}</strong>
+          <label>
+            Kapasite{' '}
+            <input type="number" min={1} max={50} defaultValue={seciliMasa.kapasite} onBlur={(e) => masaGuncelle({ kapasite: Number(e.target.value) })} />
+          </label>
+          <button className="dugme kucuk" onClick={() => masaGuncelle({ sekil: seciliMasa.sekil === 'kare' ? 'yuvarlak' : 'kare' })}>
+            {seciliMasa.sekil === 'kare' ? 'Yuvarlak yap' : 'Kare yap'}
+          </button>
+          <button className="dugme kucuk" onClick={() => masaGuncelle({ genislik: seciliMasa.genislik === 120 ? 200 : 120 })}>
+            {seciliMasa.genislik === 120 ? 'Uzun masa' : 'Normal masa'}
+          </button>
+          <button className="dugme kucuk kirmizi" onClick={masaSil}>
+            Sil
+          </button>
+        </div>
+      )}
+      <div className="plan-kap duzenle">
+        <div ref={planRef} className="plan" style={{ width: 900, height: 700 }} onPointerMove={tasi} onPointerUp={birak}>
+          {bolge.masalar.map((m) => {
+            const k = konum(m);
+            return (
+              <div
+                key={m.id}
+                className={`masa bos ${m.sekil} ${secili === m.id ? 'secili' : ''}`}
+                style={{ left: k.x, top: k.y, width: m.genislik, height: m.yukseklik, touchAction: 'none' }}
+                onPointerDown={(e) => basla(e, m)}
+              >
+                <span className="masa-ad">{m.ad}</span>
+                <span className="masa-alt">{m.kapasite} kişilik</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PersonelYonetimi() {
+  const islem = useIslem();
+  const { veri, yukle } = useKaynak<{ id: string; ad: string; rol: Rol; aktif: boolean }[]>('/yonetim/personel');
+  const [form, setForm] = useState<{ id?: string; ad: string; rol: Rol; aktif: boolean; pin: string } | null>(null);
+
+  const kaydet = async () => {
+    if (!form) return;
+    const govde: Record<string, unknown> = { ad: form.ad.trim(), rol: form.rol, aktif: form.aktif };
+    if (form.pin) govde.pin = form.pin;
+    if (!form.id) govde.sira = 0;
+    const r = await islem(() => (form.id ? api.patch(`/yonetim/personel/${form.id}`, govde) : api.post('/yonetim/personel', govde)), 'Kaydedildi');
+    if (r) {
+      setForm(null);
+      yukle();
+    }
+  };
+
+  return (
+    <div>
+      <div className="satir-dugmeler">
+        <button className="dugme ana" onClick={() => setForm({ ad: '', rol: 'garson', aktif: true, pin: '' })}>
+          + Yeni personel
+        </button>
+      </div>
+      <table className="tablo">
+        <thead>
+          <tr>
+            <th>Ad</th>
+            <th>Rol</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {veri?.map((p) => (
+            <tr key={p.id} className="tiklanir" onClick={() => setForm({ ...p, pin: '' })}>
+              <td>{p.ad}</td>
+              <td>{ROL_ADLARI[p.rol]}</td>
+              <td>{p.aktif ? 'Aktif' : <span className="etiket gri">Pasif</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {form && (
+        <Modal
+          baslik={form.id ? form.ad : 'Yeni personel'}
+          kapat={() => setForm(null)}
+          alt={
+            <button
+              className="dugme ana"
+              disabled={!form.ad.trim() || (!form.id && !/^\d{4,6}$/.test(form.pin)) || (!!form.pin && !/^\d{4,6}$/.test(form.pin))}
+              onClick={kaydet}
+            >
+              Kaydet
+            </button>
+          }
+        >
+          <label className="alan">
+            <span>Ad</span>
+            <input value={form.ad} maxLength={60} onChange={(e) => setForm({ ...form, ad: e.target.value })} />
+          </label>
+          <p className="aciklama">Rol</p>
+          <div className="secenek-dugmeler">
+            {ROLLER.map((r) => (
+              <button key={r} className={`secenek ${form.rol === r ? 'secili' : ''}`} onClick={() => setForm({ ...form, rol: r })}>
+                {ROL_ADLARI[r]}
+              </button>
+            ))}
+          </div>
+          <label className="alan">
+            <span>{form.id ? 'Yeni PIN (değiştirmek için)' : 'PIN (4-6 rakam)'}</span>
+            <input
+              inputMode="numeric"
+              type="password"
+              autoComplete="new-password"
+              value={form.pin}
+              maxLength={6}
+              onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, '') })}
+            />
+          </label>
+          <label className="onay-kutusu">
+            <input type="checkbox" checked={form.aktif} onChange={(e) => setForm({ ...form, aktif: e.target.checked })} />
+            Aktif (pasif personel giriş yapamaz)
+          </label>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Istasyonlar() {
+  const islem = useIslem();
+  const { veri, yukle } = useKaynak<{ id: string; ad: string; yazici_ip: string | null; ekran_var: boolean }[]>('/istasyonlar');
+  return (
+    <div>
+      <p className="aciklama">
+        Her hazırlık noktasının termal yazıcısının ağ adresini girin (ESC/POS, port 9100). Boş bırakılırsa siparişler yalnızca ekranda görünür.
+      </p>
+      <table className="tablo">
+        <thead>
+          <tr>
+            <th>İstasyon</th>
+            <th>Yazıcı IP adresi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {veri?.map((i) => (
+            <tr key={i.id}>
+              <td>{i.ad}</td>
+              <td>
+                <input
+                  className="ip-alani"
+                  defaultValue={i.yazici_ip ?? ''}
+                  placeholder="ör. 192.168.1.50"
+                  onBlur={async (e) => {
+                    const ip = e.target.value.trim() || null;
+                    if (ip === i.yazici_ip) return;
+                    if (await islem(() => api.patch(`/yonetim/istasyonlar/${i.id}`, { yazici_ip: ip }), 'Kaydedildi')) yukle();
+                  }}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
