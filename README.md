@@ -47,6 +47,7 @@ cp .env.example .env      # DATABASE_URL içindeki şifreyi düzenleyin
 pnpm install
 pnpm build
 pnpm db:seed              # yalnızca ilk kurulumda: örnek menü, masalar ve personel
+pnpm menu:aktar ../../veri/menu.json   # kafenin gerçek menüsünü yükler (tekrar çalıştırılabilir; fiyatları günceller)
 pnpm start                # http://<sunucu-ip>:8080
 ```
 

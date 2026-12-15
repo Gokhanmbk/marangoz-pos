@@ -9,6 +9,7 @@
     "test": "pnpm --filter ./apps/server test",
     "typecheck": "pnpm -r typecheck",
     "db:migrate": "pnpm --filter ./apps/server db:migrate",
-    "db:seed": "pnpm --filter ./apps/server db:seed"
+    "db:seed": "pnpm --filter ./apps/server db:seed",
+    "menu:aktar": "pnpm --filter ./apps/server menu:aktar"
   }
 }

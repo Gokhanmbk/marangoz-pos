@@ -1,0 +1,1901 @@
+{
+ "aciklama": "Marangoz Bahçe Kafe menüsü, Elektraweb QR menüsünden aktarıldı (15.12.2026). Fiyatlar KDV dahil kuruş. KDV oranları varsayılan %10; mali müşavirle teyit edilmeli.",
+ "kategoriler": [
+  {
+   "ad": "Çaylar",
+   "renk": "#3F7D34",
+   "urunler": [
+    {
+     "ad": "Demlik Çay",
+     "fiyat": 75000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Bardak Çay",
+     "fiyat": 5500,
+     "kdv_orani": 10,
+     "istasyon": "Çay Ocağı",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "DİLİM LİMON",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Fincan Çay",
+     "fiyat": 8000,
+     "kdv_orani": 10,
+     "istasyon": "Çay Ocağı",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "DİLİM LİMON",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Adaçayı Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ihlamur Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "DİLİM LİMON",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "EXTRA BAL",
+         "ek_fiyat": 3500
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Elma Tarçın Çayı Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kış Çayı Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Yeşil Çay Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kuşburnu Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Nane Limon Organik",
+     "fiyat": 16500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Türk Kahveleri",
+   "renk": "#6D4C30",
+   "urunler": [
+    {
+     "ad": "Türk Kahvesi",
+     "fiyat": 13000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Double Türk Kahvesi",
+     "fiyat": 20000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Dibek Kahvesi",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Double Dibek Kahvesi",
+     "fiyat": 20000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Sütlü Dibek Kahvesi",
+     "fiyat": 14000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Sütlü Dibek Double Kahvesi",
+     "fiyat": 21000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Sütlü Türk Kahvesi",
+     "fiyat": 14000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Sütlü Double Türk Kahvesi",
+     "fiyat": 21000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Sade",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Az Şekerli",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Orta",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Şekerli",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "Kahveler",
+   "renk": "#7A5230",
+   "urunler": [
+    {
+     "ad": "Espresso",
+     "fiyat": 12000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Espresso Macchiato",
+     "fiyat": 14000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Doppio",
+     "fiyat": 18000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Americano",
+     "fiyat": 18000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Filtre Kahve Sade",
+     "fiyat": 18000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Filtre Kahve Sütlü",
+     "fiyat": 18500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Cappucino",
+     "fiyat": 20500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Flat White",
+     "fiyat": 20500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Latte",
+     "fiyat": 20500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Cortado",
+     "fiyat": 20500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Marangoz Hot Latte",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Caramel Macchiato",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Karamel Latte",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Mocha",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Vanilya Latte",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "White Mocha",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ballı Latte",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Sıcak Sütlü",
+   "renk": "#9C6B3F",
+   "urunler": [
+    {
+     "ad": "Sıcak Çikolata",
+     "fiyat": 25000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sahlep",
+     "fiyat": 25000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Tarçınlı",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Tarçınsız",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Sıcak Ballı Süt",
+     "fiyat": 15000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Pot Süt",
+     "fiyat": 11000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Buzlu Kahveler",
+   "renk": "#1F7FAE",
+   "urunler": [
+    {
+     "ad": "Ekstra Shot Espresso",
+     "fiyat": 6500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Madagaskar Vanilyalı Iced Latte",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Marangoz On Ice",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice Americano",
+     "fiyat": 19000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice Latte",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice Mocha",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice White Mocha",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice Karamel Latte",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice Vanilya Latte",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ballı Ice Latte",
+     "fiyat": 24000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ice Cappuccino",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ekstra Sos",
+     "fiyat": 3500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Extra Şurup veya Sos",
+       "coklu": true,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Çikolata Sos",
+         "ek_fiyat": 3000
+        },
+        {
+         "ad": "Karamel Şurup",
+         "ek_fiyat": 3000
+        },
+        {
+         "ad": "Vanilya Şurup",
+         "ek_fiyat": 3000
+        },
+        {
+         "ad": "White Mocha \"Beyaz Çikolata\"",
+         "ek_fiyat": 3000
+        },
+        {
+         "ad": "Bal",
+         "ek_fiyat": 3000
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "Meşrubat & Gazoz",
+   "renk": "#2E9CCA",
+   "urunler": [
+    {
+     "ad": "Red Bull",
+     "fiyat": 18500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ayran",
+     "fiyat": 9500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Coca Cola",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Coca Cola Zero",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Fanta",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sprite",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Fuse Tea Şeftali",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Fuse Tea Ananas",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Süt",
+     "fiyat": 11500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": true,
+       "secenekler": [
+        {
+         "ad": "Sıcak",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Ilık",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Soğuk",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "Su ve Meyve Suyu",
+   "renk": "#3BA7C9",
+   "urunler": [
+    {
+     "ad": "Su 0,4 Uludağ",
+     "fiyat": 5500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "DIŞARIDAN",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "SOĞUK",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Sıkma Portakal Suyu",
+     "fiyat": 23000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "BUZLU",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "BUZ YOK",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Cappy Karışık",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "DIŞARIDAN",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Cappy Şeftali",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Cappy Vişne",
+     "fiyat": 13500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "DIŞARIDAN",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ad": "Sodalar",
+   "renk": "#4FB3BF",
+   "urunler": [
+    {
+     "ad": "Elmalı Soda",
+     "fiyat": 9000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Limonlu Soda",
+     "fiyat": 9000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sade Soda",
+     "fiyat": 8000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Milkshake",
+   "renk": "#B5537A",
+   "urunler": [
+    {
+     "ad": "Çikolatalı Milkshake",
+     "fiyat": 28000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Çilekli Milkshake",
+     "fiyat": 28000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Vanilyalı Milkshake",
+     "fiyat": 28000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Mocktail",
+   "renk": "#D9822B",
+   "urunler": [
+    {
+     "ad": "Berry Hibiscus",
+     "fiyat": 24500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Cool Lime",
+     "fiyat": 24500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Okyanus",
+     "fiyat": 24500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Rokko",
+     "fiyat": 24500,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Churchill",
+     "fiyat": 15000,
+     "kdv_orani": 10,
+     "istasyon": "Bar",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Kahvaltı",
+   "renk": "#E0A100",
+   "urunler": [
+    {
+     "ad": "2 Kişilik Serpme Kahvaltı",
+     "fiyat": 169000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "3 Kişilik Serpme Kahvaltı",
+     "fiyat": 253500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "4 Kişilik Serpme Kahvaltı",
+     "fiyat": 338000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kahvaltı Tabağı",
+     "fiyat": 67500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kaymak ve Bal",
+     "fiyat": 27500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Köy Peyniri Sahanı 4 Dilim",
+     "fiyat": 24500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Minci Tava",
+     "fiyat": 24500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Patates Kızartması",
+     "fiyat": 25000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Pişi Tabağı",
+     "fiyat": 25000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Simit",
+     "fiyat": 27500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sultan Tabağı",
+     "fiyat": 63000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Menemenler ve Muhlama",
+   "renk": "#D48A00",
+   "urunler": [
+    {
+     "ad": "Güveçte Eritme Peynir",
+     "fiyat": 46500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Güveçte Kaşarlı Mantar",
+     "fiyat": 48000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kaşarlı Menemen",
+     "fiyat": 43500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Muhlama",
+     "fiyat": 52500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sade Menemen",
+     "fiyat": 39500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sucuklu Kaşarlı Menemen",
+     "fiyat": 48000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Yumurta & Omlet",
+   "renk": "#C99A06",
+   "urunler": [
+    {
+     "ad": "Beyaz Peynirli Omlet",
+     "fiyat": 33000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Haşlanmış Yumurta",
+     "fiyat": 6000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kaşarlı Omlet",
+     "fiyat": 32000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kavurmalı Omlet",
+     "fiyat": 52000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Omlet",
+     "fiyat": 27000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sucuklu Omlet",
+     "fiyat": 38000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Tavada Sıcak ve Omletler",
+   "renk": "#B8860B",
+   "urunler": [
+    {
+     "ad": "Tavada Et Kavurma",
+     "fiyat": 70000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavada Omlet",
+     "fiyat": 21500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavada Sucuk",
+     "fiyat": 50000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Gözlemeler",
+   "renk": "#A67C00",
+   "urunler": [
+    {
+     "ad": "Beyaz Peynirli Gözleme",
+     "fiyat": 36000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kaşarlı Gözleme",
+     "fiyat": 38000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kavurmalı Kaşarlı Gözleme",
+     "fiyat": 52000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Patatesli Gözleme",
+     "fiyat": 36000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Patatesli Kaşarlı Gözleme",
+     "fiyat": 38500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sucuklu Kaşarlı Gözleme",
+     "fiyat": 46500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Atıştırmalıklar",
+   "renk": "#C76A00",
+   "urunler": [
+    {
+     "ad": "Günün Çorbası",
+     "fiyat": 14500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Az Çorba",
+         "ek_fiyat": -4500
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Kajunlu Elma Dilim Patates",
+     "fiyat": 27000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kaşarlı Börek",
+     "fiyat": 30000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Marangoz Combo",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Mozzarella Stick",
+     "fiyat": 32500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Patates Kızartması",
+     "fiyat": 25000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sigara Böreği",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Soğan Halkası",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavuk Fingers",
+     "fiyat": 37500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Yoğurt",
+     "fiyat": 11000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Salatalar",
+   "renk": "#5C9E31",
+   "urunler": [
+    {
+     "ad": "Akdeniz Salata",
+     "fiyat": 27500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Çoban Salata",
+     "fiyat": 20000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": [
+      {
+       "ad": "Seçim",
+       "coklu": false,
+       "zorunlu": false,
+       "secenekler": [
+        {
+         "ad": "Soğanlı",
+         "ek_fiyat": 0
+        },
+        {
+         "ad": "Soğansız",
+         "ek_fiyat": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ad": "Hellim Salata",
+     "fiyat": 39500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Mevsim Salata",
+     "fiyat": 20000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavuklu Sezar Salata",
+     "fiyat": 39500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ton Balıklı Salata",
+     "fiyat": 51000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Taşfırın Pizza",
+   "renk": "#C0392B",
+   "urunler": [
+    {
+     "ad": "Marangoz Pizza",
+     "fiyat": 57500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Margaritta Pizza",
+     "fiyat": 57500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Mantarlı Pizza",
+     "fiyat": 60000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavuklu Barbekülü Pizza",
+     "fiyat": 65000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "4 Peynirli Pizza",
+     "fiyat": 65000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Sucuklu Pizza",
+     "fiyat": 70000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Acı Ballı Blue Cheese",
+     "fiyat": 70000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Karışık Pizza",
+     "fiyat": 80000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Enginarlı Ege Pizza",
+     "fiyat": 75000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kavurmalı Pizza",
+     "fiyat": 85000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Burger ve Wrapler",
+   "renk": "#A93226",
+   "urunler": [
+    {
+     "ad": "Tavuklu Quesadilla",
+     "fiyat": 57500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Etli Quesadilla",
+     "fiyat": 80000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavuklu Wrap",
+     "fiyat": 50000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Etli Wrap",
+     "fiyat": 75000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Hamburger",
+     "fiyat": 57500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Marangoz Burger",
+     "fiyat": 65000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Çıtır Tavuk Burger",
+     "fiyat": 50000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Mushroom Burger",
+     "fiyat": 57500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Cheese Burger",
+     "fiyat": 60000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Makarnalar",
+   "renk": "#CA6F1E",
+   "urunler": [
+    {
+     "ad": "Fettuchini Alfredo",
+     "fiyat": 52500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Fettuchini Domates Soslu",
+     "fiyat": 42000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Körili Soslu Tavuklu Penne",
+     "fiyat": 45000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Penne Arrabbiata",
+     "fiyat": 42000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Beyaz Etler",
+   "renk": "#B9770E",
+   "urunler": [
+    {
+     "ad": "Acılı Tavuk",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Barbekü Soslu Tavuk",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Beğendili Tavuk",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Dağ Kekikli Tavuk",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "El Yapımı Tavuk Schnitzel",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Köri Soslu Tavuk",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kremalı Mantarlı Tavuk",
+     "fiyat": 57500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Meksika Tavuk",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavuk But Izgara",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tavuk Sac Kavurma",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Kırmızı Etler",
+   "renk": "#922B21",
+   "urunler": [
+    {
+     "ad": "Pideli Köfte",
+     "fiyat": 80000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Et Sac Kavurma",
+     "fiyat": 90000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Balkan Köfte",
+     "fiyat": 80000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Çökertme Bonfile",
+     "fiyat": 105000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Dana Bonfle Lokum",
+     "fiyat": 117500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Izgara Köfte",
+     "fiyat": 75000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Karışık Izgara",
+     "fiyat": 125000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Tatlı ve Pastalar",
+   "renk": "#C2185B",
+   "urunler": [
+    {
+     "ad": "Narince",
+     "fiyat": 46500,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Devil Cake",
+     "fiyat": 35000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "San Sebastian",
+     "fiyat": 40000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Lotuslu Magnolia",
+     "fiyat": 35000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Çikolatalı Magnolia",
+     "fiyat": 30000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Çilekli Magnolia",
+     "fiyat": 30000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Marlenka",
+     "fiyat": 34000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Tiramisu",
+     "fiyat": 34000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Frambuazlı CheeseCake",
+     "fiyat": 30000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Limonlu CheeseCake",
+     "fiyat": 30000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Bella Vista",
+     "fiyat": 42500,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Waffle",
+     "fiyat": 45000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ekstra 50gr Çikolata Sos",
+     "fiyat": 10000,
+     "kdv_orani": 10,
+     "istasyon": "Pastane",
+     "secenek_gruplari": []
+    }
+   ]
+  },
+  {
+   "ad": "Marangoz Doğal Marketiniz",
+   "renk": "#607D3B",
+   "urunler": [
+    {
+     "ad": "Zeytinyağ 750ml Şişe",
+     "fiyat": 75000,
+     "kdv_orani": 10,
+     "istasyon": null,
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Turşu Küçük",
+     "fiyat": 30000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Turşu Orta",
+     "fiyat": 35000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Turşu Büyük",
+     "fiyat": 50000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Ev Yapımı Tarhana \"Acısız\"",
+     "fiyat": 75000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kozalak Pekmezi",
+     "fiyat": 22000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Andız Pekmezi",
+     "fiyat": 29000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Keçiboynuzu Özü",
+     "fiyat": 38500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Üzüm Pekmezi",
+     "fiyat": 38500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Dut Pekmezi",
+     "fiyat": 38500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Pancar Pekmezi",
+     "fiyat": 38500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Karadut Pekmezi",
+     "fiyat": 38500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Klasik Tahin",
+     "fiyat": 41000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Bozkır Tahin",
+     "fiyat": 42500,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kuşburnu Marmelat",
+     "fiyat": 46000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kızılcık Marmelat",
+     "fiyat": 46000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Erzincan Süzme Bal",
+     "fiyat": 55000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Deli Bal",
+     "fiyat": 300000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    },
+    {
+     "ad": "Kestane Balı",
+     "fiyat": 300000,
+     "kdv_orani": 10,
+     "istasyon": "Mutfak",
+     "secenek_gruplari": []
+    }
+   ]
+  }
+ ]
+}
