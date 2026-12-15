@@ -12,12 +12,29 @@ Mimari ve kapsam belgesi: "Marangoz Bahçe Kafe POS ve Muhasebe Sistemi: Mimari 
 - **Masa işlemleri:** taşıma, birleştirme, ürün bazında başka masaya aktarma (kısmi miktar dahil)
 - **Ödeme:** nakit, kart, yemek kartı, havale, cari; parçalı ödeme, ürüne göre ve kişiye göre hesap bölme, para üstü, ödeme iptali
 - **Mutfak/bar ekranı:** bar, mutfak, pastane, çay ocağı; süre renkleri, hazırlanıyor/hazır/servis
-- **Yazıcı:** istasyon başına ağ termal yazıcısı (ESC/POS, port 9100, Türkçe PC857); iptal fişi
+- **Yazıcı:** istasyon başına ağ termal yazıcısı ve isteğe bağlı yedek yazıcı (ESC/POS, port 9100, Türkçe PC857); iptal fişi
 - **Kasa:** vardiya aç/kapat, kasa hareketleri (masraf, avans, bankaya yatırma), gün sonu raporu (ciro, ödeme tipleri, KDV dökümü, en çok satanlar, personel, kasa açığı/fazlası)
 - **Yönetim:** ürün ve fiyatlar, sürükle-bırak masa planı, personel ve PIN'ler, yazıcı adresleri
 - **İz:** her adisyon işlemi `siparis_olaylari` tablosuna, diğer değişiklikler `denetim_gunlugu` tablosuna kim, ne zaman, hangi cihazdan bilgisiyle yazılır; bu tablolar veritabanı tetikleyicisiyle değiştirilemez ve silinemez
 
 Sonraki aşamalar: ÖKC (Ingenico Move/5000 F, GMP-3) bağlantısı, Mikrogrup üzerinden e-Arşiv/e-Fatura, stok ve reçete, bulut senkronizasyonu ve Claude muhasebe araçları.
+
+## Kesintisiz çalışma (iç ağ)
+
+Sistem internete hiç ihtiyaç duymaz: tabletler, kasa, mutfak ekranları ve yazıcılar kafedeki sunucuyla iç ağ üzerinden konuşur. Sipariş verenden hazırlık noktasına giden veri şu katmanlarla korunur:
+
+| Arıza | Ne olur |
+| --- | --- |
+| Tabletin Wi-Fi'si kısa süre kopar | İstek birkaç saniye boyunca kendiliğinden yeniden denenir; garson bir şey fark etmez. |
+| Wi-Fi uzun süre yok | Sipariş tablette (tarayıcının kalıcı hafızasında) saklanır, adisyonda "bağlantı bekleniyor" olarak görünür; bağlantı gelince siparişi giren garson adına kendiliğinden gider. Tablet kapanıp açılsa da kaybolmaz. |
+| Yanıt yolda kaybolur, istek tekrar gider | Her değişiklik isteği bir kimlik taşır (`x-istek-id`); sunucu aynı isteği ikinci kez işlemez. Çift sipariş, çift fiş, çift ödeme olmaz. |
+| Yazıcı kapalı, kağıdı bitmiş, kablosu çıkmış | Fiş siparişle aynı veritabanı işleminde kalıcı kuyruğa yazılır. Önce yedek yazıcı denenir; o da yoksa fiş sırada bekler, 5 saniyede bir yeniden denenir ve yazıcı açılınca sırasıyla, gecikmeliyse üstünde "GECİKMELİ FİŞ" yazarak basılır. Sipariş bu arada mutfak ekranında görünür. Tüm cihazlara uyarı gider; kasa gerekirse bekleyen fişleri iptal edebilir. |
+| Mutfak ekranının bağlantısı sessizce düşer | Sunucu 10 saniyede bir sinyal yollar; 25 saniye sinyal gelmeyen ekran bağlantıyı yeniden kurar ve kaçırdığı her şeyi tazeler. |
+| Sunucu yeniden başlar | Bekleyen fişler ve adisyonlar veritabanındadır; `deploy/marangoz-pos.service` ile sunucu 2 saniyede geri gelir, tabletler kendiliğinden yeniden bağlanır. |
+
+Üst çubuktaki gösterge (Bağlı / Bağlantı yok / N sipariş bekliyor / N fiş basılamadı) dokununca ayrıntıyı açar.
+
+**Ağ için öneriler:** sunucu ve yazıcılar kablolu bağlansın ve sabit IP alsın (modemde DHCP rezervasyonu); sunucu, ana switch ve erişim noktaları bir UPS'e bağlansın; bahçe için birden fazla erişim noktası aynı ağ adıyla (SSID) yayın yapsın; her istasyona Yönetim > İstasyonlar'dan yedek yazıcı tanımlansın.
 
 ## Muhasebe programı (apps/muhasebe)
 
@@ -103,6 +120,8 @@ pnpm db:seed              # yalnızca ilk kurulumda: örnek menü, masalar ve pe
 pnpm menu:aktar ../../veri/menu.json   # kafenin gerçek menüsünü yükler (tekrar çalıştırılabilir; fiyatları günceller)
 pnpm start                # http://<sunucu-ip>:8080
 ```
+
+Sunucunun açılışta kendiliğinden başlaması ve çökerse yeniden başlaması için `deploy/marangoz-pos.service` dosyasındaki adımları izleyin.
 
 Tabletlerde tarayıcıdan sunucunun adresini açıp "Ana ekrana ekle" ile uygulama gibi kullanabilirsiniz.
 

@@ -7,6 +7,7 @@ import type { Db } from './db';
 import { IsHatasi } from './hatalar';
 import { Yayin } from './yayin';
 import { AgYazicisi, type Yazici } from './yazici';
+import { YazdirmaKuyrugu } from './yazdirmaKuyrugu';
 import type { Baglam } from './baglam';
 import { oturumBul } from './servisler/oturum';
 import { oturumRotalari } from './rotalar/oturum';
@@ -21,12 +22,17 @@ export interface UygulamaSecenekleri {
   oturumSuresiSaat?: number;
   webKlasoru?: string;
   log?: boolean;
+  /** Bekleyen fişlerin yeniden deneme aralığı */
+  kuyrukAraligiMs?: number;
+  /** Tabletlere "buradayım" sinyali aralığı */
+  nabizAraligiMs?: number;
 }
 
 export interface Bagimliliklar {
   db: Db;
   yayin: Yayin;
   yazici: Yazici;
+  kuyruk: YazdirmaKuyrugu;
   oturumSuresiSaat: number;
 }
 
@@ -50,12 +56,16 @@ export function baglamGerekli(req: FastifyRequest): Baglam {
 
 export async function uygulamaOlustur(s: UygulamaSecenekleri): Promise<FastifyInstance> {
   const app = Fastify({ logger: s.log ? { level: 'info' } : false, trustProxy: false });
-  const bag: Bagimliliklar = {
-    db: s.db,
-    yayin: new Yayin(),
-    yazici: s.yazici ?? new AgYazicisi(),
-    oturumSuresiSaat: s.oturumSuresiSaat ?? 16,
-  };
+  const yayin = new Yayin();
+  const yazici = s.yazici ?? new AgYazicisi();
+  const kuyruk = new YazdirmaKuyrugu(s.db, yazici, yayin, (e) => app.log.error({ err: e }, 'fiş kuyruğu hatası'));
+  const bag: Bagimliliklar = { db: s.db, yayin, yazici, kuyruk, oturumSuresiSaat: s.oturumSuresiSaat ?? 16 };
+  app.addHook('onReady', async () => kuyruk.baslat(s.kuyrukAraligiMs ?? 5000));
+  const nabiz = setInterval(() => yayin.gonder({ tip: 'nabiz' }), s.nabizAraligiMs ?? 10_000);
+  app.addHook('onClose', async () => {
+    clearInterval(nabiz);
+    await kuyruk.durdur();
+  });
   app.decorate('bag', bag);
   app.decorateRequest('baglam', null);
 

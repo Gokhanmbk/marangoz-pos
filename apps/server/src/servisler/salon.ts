@@ -90,7 +90,7 @@ export async function menuGetir(db: pg.Pool): Promise<Menu> {
 }
 
 export async function istasyonlar(db: pg.Pool) {
-  return (await db.query(`SELECT id, ad, ekran_var, yazici_ip FROM istasyonlar WHERE deleted_at IS NULL ORDER BY sira, ad`)).rows;
+  return (await db.query(`SELECT id, ad, ekran_var, yazici_ip, yazici_port, yedek_yazici_ip, yedek_yazici_port FROM istasyonlar WHERE deleted_at IS NULL ORDER BY sira, ad`)).rows;
 }
 
 /** İstasyon ekranı: gönderilmiş, henüz servis edilmemiş ürünler, adisyona göre gruplanmış */

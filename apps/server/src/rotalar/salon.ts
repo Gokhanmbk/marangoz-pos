@@ -23,6 +23,27 @@ export async function salonRotalari(api: FastifyInstance, bag: Bagimliliklar) {
     return istasyonlar(bag.db);
   });
 
+  // Fiş kuyruğu: yazıcısı yanıt vermediği için bekleyen fişler
+  api.get('/yazdirma/durum', async (req) => {
+    baglamGerekli(req);
+    return bag.kuyruk.durum();
+  });
+
+  api.post('/yazdirma/dene', async (req) => {
+    baglamGerekli(req);
+    await bag.kuyruk.isle();
+    return bag.kuyruk.durum();
+  });
+
+  /** Arızalı yazıcının bekleyen fişlerini iptal eder (ürünler ekrandan/elden hazırlandıysa) */
+  api.post('/yazdirma/:id/iptal', async (req) => {
+    const b = baglamGerekli(req);
+    yetkiGerekli(b, 'vardiya.yonet');
+    const { id } = idParam.parse(req.params);
+    const adet = await bag.kuyruk.iptalEt(id, b.personel.id);
+    return { iptal_edilen: adet };
+  });
+
   api.get('/mutfak/:id', async (req) => {
     yetkiGerekli(baglamGerekli(req), 'mutfak.gor');
     const { id } = idParam.parse(req.params);

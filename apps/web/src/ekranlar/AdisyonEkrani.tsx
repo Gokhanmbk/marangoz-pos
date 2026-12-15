@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { tl, type AdisyonDetayi, type AdisyonSatiri, type Menu, type Secenek, type Urun } from '@marangoz/shared';
-import { api } from '../api';
+import { api, IstekHatasi, yeniKimlik } from '../api';
+import { gidenKutusu, useGidenKutusu } from '../gidenKutusu';
 import { useBildir } from '../bilesenler/Bildirim';
 import { useIslem } from '../bilesenler/Islem';
 import { MasaSecici } from '../bilesenler/MasaSecici';
@@ -17,7 +18,7 @@ interface SepetKalemi {
   not: string;
 }
 
-type IslemCevabi = { adisyon: AdisyonDetayi; adisyon_id: string; diger_adisyon_id?: string };
+type IslemCevabi = { adisyon: AdisyonDetayi; adisyon_id: string; diger_adisyon_id?: string; yazdirma_hatalari?: string[] };
 
 const IPTAL_SEBEPLERI = ['Yanlış sipariş', 'Müşteri vazgeçti', 'Ürün bitti', 'Kalite sorunu', 'Geç geldi'];
 const IKRAM_SEBEPLERI = ['Daimi müşteri', 'Gecikme telafisi', 'Yönetici ikramı', 'Personel'];
@@ -36,6 +37,7 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
   const { veri: menu } = useKaynak<Menu>('/menu', (o) => o.tip === 'menu');
 
   const [sepet, setSepet] = useState<SepetKalemi[]>([]);
+  const bekleyenler = useGidenKutusu().filter((b) => b.adisyon_id === adisyonId);
   const [secili, setSecili] = useState<Set<string>>(new Set());
   const [secenekUrunu, setSecenekUrunu] = useState<Urun | null>(null);
   const [satirIslemi, setSatirIslemi] = useState<'iptal' | 'ikram' | 'aktar' | null>(null);
@@ -68,9 +70,12 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
   const urunaDokun = (u: Urun) => (u.secenek_grubu_idleri.length > 0 ? setSecenekUrunu(u) : sepeteEkle(u));
 
   const gonder = async () => {
-    const r = await islem<IslemCevabi>(async () => {
+    // Aynı sipariş, tekrar denense de sunucuda bir kez işlenir
+    const istekId = yeniKimlik();
+    let kuyruga = false;
+    const r = await islem<IslemCevabi | null>(async () => {
       if (sepet.length > 0) {
-        return api.post<IslemCevabi>(`/adisyonlar/${adisyonId}/satirlar`, {
+        const govde = {
           gonder: true,
           kalemler: sepet.map((k) => ({
             urun_id: k.urun.id,
@@ -78,11 +83,40 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
             secenek_idleri: k.secenekler.map((s) => s.id),
             not: k.not || null,
           })),
-        });
+        };
+        try {
+          return await api.post<IslemCevabi>(`/adisyonlar/${adisyonId}/satirlar`, govde, { istekId });
+        } catch (e) {
+          if (!(e instanceof IstekHatasi) || e.durum !== 0) throw e;
+          // Wi-Fi yok: sipariş tablette saklanır, bağlantı gelince kendiliğinden gider
+          gidenKutusu.ekle({
+            istek_id: istekId,
+            adisyon_id: adisyonId,
+            baslik: a?.masa_adi ? `Masa ${a.masa_adi}` : `Adisyon #${a?.no ?? ''}`,
+            govde,
+            ozet: sepet.map((k) => ({
+              ad: k.urun.ad + (k.secenekler.length ? ` (${k.secenekler.map((x) => x.ad).join(', ')})` : ''),
+              miktar: k.miktar,
+              tutar: (k.urun.fiyat + k.secenekler.reduce((t, x) => t + x.ek_fiyat, 0)) * k.miktar,
+            })),
+          });
+          kuyruga = true;
+          return null;
+        }
       }
       return api.post<IslemCevabi>(`/adisyonlar/${adisyonId}/gonder`);
-    }, 'Sipariş gönderildi');
-    if (cevapIsle(r)) setSepet([]);
+    });
+    if (kuyruga) {
+      setSepet([]);
+      bildir('Bağlantı yok: sipariş tablette saklandı, bağlantı gelince kendiliğinden gönderilecek', 'hata');
+      return false;
+    }
+    if (r && cevapIsle(r)) {
+      setSepet([]);
+      // Yazıcısı yanıt vermeyen istasyon varsa garson fişin basılmadığını bilsin
+      if (r.yazdirma_hatalari?.length) r.yazdirma_hatalari.forEach((m) => bildir(`Sipariş gönderildi. ${m}`, 'hata'));
+      else bildir('Sipariş gönderildi', 'basari');
+    }
     return !!r;
   };
 
@@ -219,6 +253,19 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
               <span className="satir-tutar">{tl((k.urun.fiyat + k.secenekler.reduce((t, s) => t + s.ek_fiyat, 0)) * k.miktar)}</span>
             </div>
           ))}
+          {bekleyenler.map((b) =>
+            b.ozet.map((k, i) => (
+              <div key={b.istek_id + i} className={`satir bekleyen ${b.hata ? 'hatali' : ''}`}>
+                <div className="satir-ana">
+                  <span className="satir-ad">
+                    {k.miktar} × {k.ad}
+                  </span>
+                  <span className="satir-secenek">{b.hata ? `Gönderilemedi: ${b.hata}` : '⏳ Bağlantı bekleniyor, kendiliğinden gönderilecek'}</span>
+                </div>
+                <span className="satir-tutar">{tl(k.tutar)}</span>
+              </div>
+            )),
+          )}
           {aktifSatirlar.map((s) => (
             <SatirGorunumu key={s.id} s={s} secili={secili.has(s.id)} dokun={() => secimDegistir(s)} />
           ))}
@@ -230,7 +277,7 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
               ))}
             </details>
           )}
-          {sepet.length === 0 && aktifSatirlar.length === 0 && <p className="bos-mesaj">Sağdan ürün seçin.</p>}
+          {sepet.length === 0 && aktifSatirlar.length === 0 && bekleyenler.length === 0 && <p className="bos-mesaj">Sağdan ürün seçin.</p>}
         </div>
 
         <div className="toplamlar">

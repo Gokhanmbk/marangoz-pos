@@ -1,0 +1,22 @@
+# Sunucu açılınca POS kendiliğinden başlar, çökerse 2 saniye içinde yeniden başlar.
+# Kurulum:
+#   sudo cp deploy/marangoz-pos.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now marangoz-pos
+# Durum: systemctl status marangoz-pos   Kayıtlar: journalctl -u marangoz-pos -f
+[Unit]
+Description=Marangoz Bahçe Kafe POS
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=marangoz
+WorkingDirectory=/opt/marangoz-pos
+ExecStart=/usr/bin/env pnpm start
+Restart=always
+RestartSec=2
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
