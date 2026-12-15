@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { tl, type AdisyonDetayi, type AdisyonSatiri, type Menu, type Secenek, type Urun } from '@marangoz/shared';
-import { api, IstekHatasi } from '../api';
+import { api, IstekHatasi, yeniKimlik } from '../api';
 import { gidenKutusu, useGidenKutusu } from '../gidenKutusu';
 import { useBildir } from '../bilesenler/Bildirim';
 import { useIslem } from '../bilesenler/Islem';
@@ -18,7 +18,7 @@ interface SepetKalemi {
   not: string;
 }
 
-type IslemCevabi = { adisyon: AdisyonDetayi; adisyon_id: string; diger_adisyon_id?: string };
+type IslemCevabi = { adisyon: AdisyonDetayi; adisyon_id: string; diger_adisyon_id?: string; yazdirma_hatalari?: string[] };
 
 const IPTAL_SEBEPLERI = ['Yanlış sipariş', 'Müşteri vazgeçti', 'Ürün bitti', 'Kalite sorunu', 'Geç geldi'];
 const IKRAM_SEBEPLERI = ['Daimi müşteri', 'Gecikme telafisi', 'Yönetici ikramı', 'Personel'];
@@ -71,7 +71,7 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
 
   const gonder = async () => {
     // Aynı sipariş, tekrar denense de sunucuda bir kez işlenir
-    const istekId = crypto.randomUUID();
+    const istekId = yeniKimlik();
     let kuyruga = false;
     const r = await islem<IslemCevabi | null>(async () => {
       if (sepet.length > 0) {
@@ -113,7 +113,9 @@ export function AdisyonEkrani({ adisyonId }: { adisyonId: string }) {
     }
     if (r && cevapIsle(r)) {
       setSepet([]);
-      bildir('Sipariş gönderildi', 'basari');
+      // Yazıcısı yanıt vermeyen istasyon varsa garson fişin basılmadığını bilsin
+      if (r.yazdirma_hatalari?.length) r.yazdirma_hatalari.forEach((m) => bildir(`Sipariş gönderildi. ${m}`, 'hata'));
+      else bildir('Sipariş gönderildi', 'basari');
     }
     return !!r;
   };
