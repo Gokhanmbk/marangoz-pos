@@ -99,7 +99,7 @@ export async function vardiyaRaporu(c: C, vardiyaId: string): Promise<VardiyaRap
   const kapaliSatirlar = `FROM adisyon_satirlari s JOIN adisyonlar a ON a.id = s.adisyon_id
     WHERE a.vardiya_id = $1 AND a.durum = 'kapali' AND s.deleted_at IS NULL`;
 
-  const [ozet, odeme, hareket, satirOzet, enCok, personel, kdv] = await Promise.all([
+  const [ozet, odeme, hareket, satirOzet, enCok, personel, kdv, okc] = await Promise.all([
     tekSatir(
       c,
       `SELECT COUNT(*) FILTER (WHERE durum = 'kapali')::int AS adisyon_sayisi,
@@ -143,6 +143,16 @@ export async function vardiyaRaporu(c: C, vardiyaId: string): Promise<VardiyaRap
        ${kapaliSatirlar} AND NOT s.iptal GROUP BY s.kdv_orani ORDER BY s.kdv_orani`,
       [vardiyaId],
     ),
+    // Yazar kasa başına: vardiya sonunda her cihazın Z raporuyla karşılaştırılır
+    c.query(
+      `SELECT k.id, k.ad, k.banka, COUNT(*)::int AS fis_sayisi, SUM(o.tutar)::int AS tutar,
+              COALESCE(SUM(o.tutar) FILTER (WHERE o.yontem = 'nakit'), 0)::int AS nakit,
+              COALESCE(SUM(o.tutar) FILTER (WHERE o.yontem <> 'nakit'), 0)::int AS kart,
+              array_remove(array_agg(DISTINCT o.z_no), NULL) AS z_nolari
+       FROM odemeler o JOIN okc_cihazlari k ON k.id = o.okc_cihaz_id
+       WHERE o.vardiya_id = $1 AND NOT o.iptal GROUP BY k.id, k.ad, k.banka ORDER BY k.ad`,
+      [vardiyaId],
+    ),
   ]);
 
   return {
@@ -159,5 +169,6 @@ export async function vardiyaRaporu(c: C, vardiyaId: string): Promise<VardiyaRap
     en_cok_satanlar: enCok.rows,
     personel: personel.rows,
     kdv_dokumu: kdv.rows,
+    okc_dokumu: okc.rows,
   };
 }

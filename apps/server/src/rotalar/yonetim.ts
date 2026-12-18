@@ -31,6 +31,18 @@ const masa = z.object({
   sekil: z.enum(['kare', 'yuvarlak']),
 });
 
+const okcCihazi = z.object({
+  ad: z.string().min(1).max(40),
+  banka: z.string().max(40).nullable(),
+  sicil_no: z.string().max(40).nullable(),
+  ip: z.string().ip({ version: 'v4' }).nullable(),
+  port: z.number().int().min(1).max(65535).nullable(),
+  surucu: z.enum(['simulator', 'ingenico_gmp3']),
+  kdv_departmanlari: z.record(z.string().regex(/^\d+$/), z.number().int().min(1).max(8)),
+  aktif: z.boolean(),
+  sira: z.number().int(),
+});
+
 const personel = z.object({
   ad: z.string().min(1).max(60),
   rol: z.enum(ROLLER),
@@ -183,5 +195,27 @@ export async function yonetimRotalari(api: FastifyInstance, bag: Bagimliliklar) 
     const { id } = idParam.parse(req.params);
     const v = istasyon.partial().parse(req.body);
     return { id: await islem(bag.db, (c) => Y.istasyonKaydet(c, b, id, v)) };
+  });
+
+  api.get('/yonetim/okc-cihazlari', async (req) => {
+    yonetici(req);
+    return Y.okcCihazlari(bag.db, true);
+  });
+  api.post('/yonetim/okc-cihazlari', async (req) => {
+    const b = yonetici(req);
+    const v = okcCihazi.partial({ kdv_departmanlari: true, sira: true, aktif: true }).parse(req.body);
+    return { id: await islem(bag.db, (c) => Y.okcCihaziKaydet(c, b, null, v)) };
+  });
+  api.patch('/yonetim/okc-cihazlari/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    const v = okcCihazi.partial().parse(req.body);
+    return { id: await islem(bag.db, (c) => Y.okcCihaziKaydet(c, b, id, v)) };
+  });
+  api.delete('/yonetim/okc-cihazlari/:id', async (req) => {
+    const b = yonetici(req);
+    const { id } = idParam.parse(req.params);
+    await islem(bag.db, (c) => Y.okcCihaziSil(c, b, id));
+    return { id };
   });
 }

@@ -157,6 +157,36 @@ function RaporGorunumu({ r }: { r: VardiyaRaporu }) {
               )}
             </tbody>
           </table>
+          {r.okc_dokumu.length > 0 && (
+            <>
+              <h3>Yazar kasa POS</h3>
+              <p className="kucuk-metin">Her cihazın Z raporu bu tutarlarla karşılaştırılmalı.</p>
+              <table className="tablo">
+                <thead>
+                  <tr>
+                    <th>Cihaz</th>
+                    <th className="sag">Fiş</th>
+                    <th className="sag">Nakit</th>
+                    <th className="sag">Kart, yemek k.</th>
+                    <th className="sag">Toplam</th>
+                    <th>Z no</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.okc_dokumu.map((k) => (
+                    <tr key={k.id}>
+                      <td>{k.ad}</td>
+                      <td className="sag">{k.fis_sayisi}</td>
+                      <td className="sag">{tl(k.nakit)}</td>
+                      <td className="sag">{tl(k.kart)}</td>
+                      <td className="sag">{tl(k.tutar)}</td>
+                      <td>{k.z_nolari.join(', ')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
           <h3>KDV dökümü</h3>
           <table className="tablo">
             <thead>

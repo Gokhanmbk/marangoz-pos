@@ -4,6 +4,7 @@ import { gocleriCalistir } from '../src/migrate';
 import { ornekVeriEkle, type OrnekVeri } from '../src/seed';
 import { uygulamaOlustur } from '../src/app';
 import { BellekYazicisi } from '../src/yazici';
+import { OkcYoneticisi } from '../src/okc';
 
 export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://marangoz:marangoz@localhost:5432/marangoz_test';
 
@@ -12,6 +13,7 @@ export interface Ortam {
   app: FastifyInstance;
   veri: OrnekVeri;
   yazici: BellekYazicisi;
+  okc: OkcYoneticisi;
   giris: (kim: keyof OrnekVeri['personel']) => Promise<Istemci>;
 }
 
@@ -36,7 +38,8 @@ export async function ortamKur(): Promise<Ortam> {
   // Testte her istasyonun bir yazıcısı var: 10.0.0.1, 10.0.0.2 ...
   await db.query(`UPDATE istasyonlar SET yazici_ip = '10.0.0.' || (sira + 1)`);
   const yazici = new BellekYazicisi();
-  const app = await uygulamaOlustur({ db, yazici, kuyrukAraligiMs: 60_000 });
+  const okc = new OkcYoneticisi(db);
+  const app = await uygulamaOlustur({ db, yazici, okc, kuyrukAraligiMs: 60_000 });
   const cihazId = '0193a000-0000-7000-8000-000000000001';
 
   const giris = async (kim: keyof OrnekVeri['personel']): Promise<Istemci> => {
@@ -69,7 +72,7 @@ export async function ortamKur(): Promise<Ortam> {
     };
   };
 
-  return { db, app, veri, yazici, giris };
+  return { db, app, veri, yazici, okc, giris };
 }
 
 export async function ortamKapat(o: Ortam) {

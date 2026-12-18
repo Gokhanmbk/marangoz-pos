@@ -128,15 +128,16 @@ export async function adisyonRotalari(api: FastifyInstance, bag: Bagimliliklar) 
         tutar: z.number().int().positive().optional(),
         satirlar: satirSecimi.optional(),
         alinan: z.number().int().positive().optional(),
+        okc_cihaz_id: uuid.nullish(),
       })
       .parse(req.body);
-    return adisyonIslemi(bag, req, (c, b) => A.odemeAl(c, b, id, g));
+    return adisyonIslemi(bag, req, (c, b) => A.odemeAl(c, b, id, g, bag.okc));
   });
 
   api.post('/adisyonlar/:id/odemeler/:odemeId/iptal', async (req) => {
     const p = z.object({ id: uuid, odemeId: uuid }).parse(req.params);
     const g = z.object({ sebep: z.string().max(200).optional(), onay: onaySemasi }).parse(req.body ?? {});
-    return adisyonIslemi(bag, req, (c, b) => A.odemeIptal(c, b, p.id, p.odemeId, g));
+    return adisyonIslemi(bag, req, (c, b) => A.odemeIptal(c, b, p.id, p.odemeId, g, bag.okc));
   });
 
   api.post('/adisyonlar/:id/kapat', async (req) => {
