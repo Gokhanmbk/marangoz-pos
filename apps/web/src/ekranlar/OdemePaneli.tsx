@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ODEME_YONTEMI_ADLARI, kurusaCevir, tl, type AdisyonDetayi, type OdemeYontemi } from '@marangoz/shared';
+import { ODEME_YONTEMI_ADLARI, kurusaCevir, tl, type AdisyonDetayi, type OdemeYontemi, type OkcCihazi } from '@marangoz/shared';
 import { api } from '../api';
 import { useBildir } from '../bilesenler/Bildirim';
 import { useIslem } from '../bilesenler/Islem';
@@ -8,6 +8,10 @@ import { Tuslar } from '../bilesenler/Tuslar';
 import { useOturum } from '../Uygulama';
 
 type Cevap = { adisyon: AdisyonDetayi; para_ustu: number; kapandi: boolean };
+
+/** Yasal olarak yazar kasa POS'tan fişlenmesi gereken yöntemler */
+const OKC_YONTEMLERI: OdemeYontemi[] = ['nakit', 'kart', 'yemek_karti'];
+const SON_OKC = 'marangoz_son_okc';
 
 const kurusMetni = (k: number) => (k / 100).toFixed(2).replace('.', ',').replace(/,00$/, '');
 
@@ -23,6 +27,18 @@ export function OdemePaneli(p: { adisyon: AdisyonDetayi; kapat: () => void; gunc
   const [alinanMetni, setAlinanMetni] = useState('');
   const [odak, setOdak] = useState<'tutar' | 'alinan'>('tutar');
   const [sonParaUstu, setSonParaUstu] = useState<number | null>(null);
+  const [okcler, setOkcler] = useState<OkcCihazi[]>([]);
+  const [okcId, setOkcId] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.get<OkcCihazi[]>('/okc-cihazlari').then((l) => {
+      setOkcler(l);
+      // Bu tablette en son kullanılan cihaz seçili gelsin
+      const son = localStorage.getItem(SON_OKC);
+      setOkcId(l.find((c) => c.id === son)?.id ?? l[0]?.id ?? null);
+    }).catch(() => undefined);
+  }, []);
+  const okcAdi = okcler.find((c) => c.id === okcId)?.ad;
 
   const odenebilir = a.satirlar.filter((s) => !s.iptal && !s.odendi && s.tutar > 0);
   const seciliToplam = useMemo(
@@ -50,6 +66,12 @@ export function OdemePaneli(p: { adisyon: AdisyonDetayi; kapat: () => void; gunc
       bildir(yontem !== 'nakit' ? 'Alınan tutar yalnızca nakitte girilir' : 'Alınan tutar ödemeden az olamaz', 'hata');
       return;
     }
+    const okcGerekli = okcler.length > 0 && OKC_YONTEMLERI.includes(yontem);
+    if (okcGerekli && !okcId) {
+      bildir('Yazar kasa POS seçin', 'hata');
+      return;
+    }
+    if (okcId) localStorage.setItem(SON_OKC, okcId);
     const satirlar = urunBazinda
       ? Object.entries(secim)
           .filter(([, m]) => m > 0)
@@ -61,6 +83,7 @@ export function OdemePaneli(p: { adisyon: AdisyonDetayi; kapat: () => void; gunc
         tutar: tutarMetni || !urunBazinda ? tutar : undefined,
         satirlar,
         alinan: alinan ?? undefined,
+        okc_cihaz_id: okcGerekli ? okcId : undefined,
       }),
     );
     if (!r) return;
@@ -132,6 +155,9 @@ export function OdemePaneli(p: { adisyon: AdisyonDetayi; kapat: () => void; gunc
                   <li key={o.id} className={o.iptal ? 'iptal' : ''}>
                     <span>
                       {ODEME_YONTEMI_ADLARI[o.yontem]} · {o.personel_adi}
+                      {o.okc_fis_no && (
+                        <small className="kucuk-metin"> · {o.okc_cihaz_adi} fiş {o.okc_fis_no}</small>
+                      )}
                     </span>
                     <span>{tl(o.tutar)}</span>
                     {!o.iptal && (yetkili('odeme.iptal') || yetkili('odeme.al')) && (
@@ -209,6 +235,17 @@ export function OdemePaneli(p: { adisyon: AdisyonDetayi; kapat: () => void; gunc
           />
           {!gecerli && tutar != null && tutar > a.kalan && <p className="hata-metni">Tutar kalan hesaptan büyük olamaz</p>}
 
+          {okcler.length > 0 && (
+            <div className="secenek-dugmeler">
+              <span className="kucuk-metin">Yazar kasa:</span>
+              {okcler.map((c) => (
+                <button key={c.id} className={`secenek ${okcId === c.id ? 'secili' : ''}`} onClick={() => setOkcId(c.id)}>
+                  {c.ad}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="yontemler">
             {yontemler.map((y) => (
               <button key={y} className={`dugme yontem ${y}`} disabled={!gecerli} onClick={() => ode(y)}>
@@ -216,7 +253,11 @@ export function OdemePaneli(p: { adisyon: AdisyonDetayi; kapat: () => void; gunc
               </button>
             ))}
           </div>
-          <p className="kucuk-metin">Kart ödemesi şimdilik POS cihazında ayrıca çekilir; yazar kasa bağlantısı 2. aşamada eklenecek.</p>
+          <p className="kucuk-metin">
+            {okcler.length === 0
+              ? 'Yazar kasa POS tanımlı değil: kart ödemesi cihazda ayrıca çekilir. Cihazlar Yönetim > Yazar kasa ekranından eklenir.'
+              : `Nakit, kart ve yemek kartı ödemesi ${okcAdi ?? 'seçilen cihaz'} üzerinden fişlenir.`}
+          </p>
         </div>
       </div>
     </Modal>

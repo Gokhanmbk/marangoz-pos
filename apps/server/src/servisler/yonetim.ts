@@ -54,6 +54,7 @@ export const URUN_ALANLARI = ['kategori_id', 'ad', 'fiyat', 'kdv_orani', 'istasy
 export const MASA_ALANLARI = ['bolge_id', 'ad', 'kapasite', 'x', 'y', 'genislik', 'yukseklik', 'sekil'] as const;
 export const KATEGORI_ALANLARI = ['ad', 'sira', 'renk'] as const;
 export const BOLGE_ALANLARI = ['ad', 'sira', 'servis_ucreti_orani'] as const;
+export const OKC_ALANLARI = ['ad', 'banka', 'sicil_no', 'ip', 'port', 'surucu', 'kdv_departmanlari', 'aktif', 'sira'] as const;
 export const ISTASYON_ALANLARI = ['ad', 'yazici_ip', 'yazici_port', 'yedek_yazici_ip', 'yedek_yazici_port', 'ekran_var', 'sira'] as const;
 
 export async function urunKaydet(c: C, b: Baglam, id: string | null, veri: Record<string, unknown>, secenekGrubuIdleri?: string[]) {
@@ -179,4 +180,23 @@ export async function bolgeSil(c: C, b: Baglam, id: string) {
   const r = await tekSatir(c, `SELECT COUNT(*)::int AS adet FROM masalar WHERE bolge_id = $1 AND deleted_at IS NULL`, [id]);
   if (r.adet > 0) throw gecersiz(`Bölgede ${r.adet} masa var. Önce masaları silin veya başka bölgeye taşıyın.`);
   await sil(c, b, 'bolgeler', id);
+}
+
+// Yazar kasa POS (ÖKC) cihazları -----------------------------------------------
+
+const OKC_SQL = `SELECT id, ad, banka, sicil_no, ip, port, surucu, kdv_departmanlari, aktif, sira
+  FROM okc_cihazlari WHERE deleted_at IS NULL`;
+
+/** Ödeme ekranı için: yalnızca aktif cihazlar */
+export async function okcCihazlari(db: pg.Pool | C, hepsi = false) {
+  return (await db.query(`${OKC_SQL}${hepsi ? '' : ' AND aktif'} ORDER BY sira, ad`)).rows;
+}
+
+export async function okcCihaziKaydet(c: C, b: Baglam, id: string | null, veri: Record<string, unknown>) {
+  if (veri.kdv_departmanlari !== undefined) veri = { ...veri, kdv_departmanlari: JSON.stringify(veri.kdv_departmanlari) };
+  return kaydet(c, b, 'okc_cihazlari', OKC_ALANLARI, id, veri);
+}
+
+export async function okcCihaziSil(c: C, b: Baglam, id: string) {
+  await sil(c, b, 'okc_cihazlari', id);
 }

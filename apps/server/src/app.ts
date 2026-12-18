@@ -8,6 +8,7 @@ import { IsHatasi } from './hatalar';
 import { Yayin } from './yayin';
 import { AgYazicisi, type Yazici } from './yazici';
 import { YazdirmaKuyrugu } from './yazdirmaKuyrugu';
+import { OkcYoneticisi } from './okc';
 import type { Baglam } from './baglam';
 import { oturumBul } from './servisler/oturum';
 import { oturumRotalari } from './rotalar/oturum';
@@ -26,6 +27,8 @@ export interface UygulamaSecenekleri {
   kuyrukAraligiMs?: number;
   /** Tabletlere "buradayım" sinyali aralığı */
   nabizAraligiMs?: number;
+  /** Yazar kasa POS sürücüleri (testlerde simülatör yerleştirmek için) */
+  okc?: OkcYoneticisi;
 }
 
 export interface Bagimliliklar {
@@ -33,6 +36,7 @@ export interface Bagimliliklar {
   yayin: Yayin;
   yazici: Yazici;
   kuyruk: YazdirmaKuyrugu;
+  okc: OkcYoneticisi;
   oturumSuresiSaat: number;
 }
 
@@ -59,7 +63,8 @@ export async function uygulamaOlustur(s: UygulamaSecenekleri): Promise<FastifyIn
   const yayin = new Yayin();
   const yazici = s.yazici ?? new AgYazicisi();
   const kuyruk = new YazdirmaKuyrugu(s.db, yazici, yayin, (e) => app.log.error({ err: e }, 'fiş kuyruğu hatası'));
-  const bag: Bagimliliklar = { db: s.db, yayin, yazici, kuyruk, oturumSuresiSaat: s.oturumSuresiSaat ?? 16 };
+  const okc = s.okc ?? new OkcYoneticisi(s.db);
+  const bag: Bagimliliklar = { db: s.db, yayin, yazici, kuyruk, okc, oturumSuresiSaat: s.oturumSuresiSaat ?? 16 };
   app.addHook('onReady', async () => kuyruk.baslat(s.kuyrukAraligiMs ?? 5000));
   const nabiz = setInterval(() => yayin.gonder({ tip: 'nabiz' }), s.nabizAraligiMs ?? 10_000);
   app.addHook('onClose', async () => {

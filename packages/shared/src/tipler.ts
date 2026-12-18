@@ -124,6 +124,24 @@ export interface Odeme {
   iptal: boolean;
   personel_adi: string;
   created_at: string;
+  /** Yazar kasa POS'tan kesildiyse */
+  okc_cihaz_adi: string | null;
+  okc_fis_no: string | null;
+  z_no: string | null;
+}
+
+/** Yazar kasa POS (yeni nesil ÖKC) cihazı */
+export interface OkcCihazi {
+  id: string;
+  ad: string;
+  banka: string | null;
+  sicil_no: string | null;
+  ip: string | null;
+  port: number | null;
+  surucu: 'simulator' | 'ingenico_gmp3';
+  kdv_departmanlari: Record<string, number>;
+  aktif: boolean;
+  sira: number;
 }
 
 export interface AdisyonDetayi {
@@ -185,6 +203,8 @@ export interface VardiyaRaporu {
   adisyon_sayisi: number;
   acik_adisyon_sayisi: number;
   odeme_dokumu: { yontem: OdemeYontemi; tutar: number; adet: number }[];
+  /** Yazar kasa POS başına toplamlar; her cihazın Z raporuyla karşılaştırılır */
+  okc_dokumu: { id: string; ad: string; banka: string | null; fis_sayisi: number; tutar: number; nakit: number; kart: number; z_nolari: string[] }[];
   kasa_hareketleri: { tur: string; tutar: number; aciklama: string; zaman: string }[];
   beklenen_nakit: number;
   ikram_toplami: number;
@@ -219,6 +239,6 @@ export interface YazdirmaDurumu {
 /** API hata gövdesi */
 export interface ApiHatasi {
   hata: string;
-  kod?: 'ONAY_GEREKLI' | 'YETKISIZ' | 'OTURUM_GEREKLI' | 'GECERSIZ' | 'BULUNAMADI' | 'CAKISMA';
+  kod?: 'ONAY_GEREKLI' | 'YETKISIZ' | 'OTURUM_GEREKLI' | 'GECERSIZ' | 'BULUNAMADI' | 'CAKISMA' | 'OKC_HATASI';
   yetki?: Yetki;
 }

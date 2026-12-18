@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ROL_ADLARI, ROLLER, kurusaCevir, tl, type BolgeOzeti, type Menu, type Rol } from '@marangoz/shared';
+import { ROL_ADLARI, ROLLER, kurusaCevir, tl, type BolgeOzeti, type Menu, type OkcCihazi, type Rol } from '@marangoz/shared';
 import { api } from '../api';
 import { useIslem } from '../bilesenler/Islem';
 import { Modal } from '../bilesenler/Modal';
 import { useKaynak } from '../kancalar';
 
-type Sekme = 'urunler' | 'masalar' | 'personel' | 'istasyonlar';
+type Sekme = 'urunler' | 'masalar' | 'personel' | 'istasyonlar' | 'okc';
 
 export function Yonetim() {
   const [sekme, setSekme] = useState<Sekme>('urunler');
@@ -14,6 +14,7 @@ export function Yonetim() {
     ['masalar', 'Masa planı'],
     ['personel', 'Personel'],
     ['istasyonlar', 'Yazıcılar'],
+    ['okc', 'Yazar kasa POS'],
   ];
   return (
     <div className="yonetim">
@@ -28,6 +29,7 @@ export function Yonetim() {
       {sekme === 'masalar' && <MasaPlaniDuzenle />}
       {sekme === 'personel' && <PersonelYonetimi />}
       {sekme === 'istasyonlar' && <Istasyonlar />}
+      {sekme === 'okc' && <YazarKasalar />}
     </div>
   );
 }
@@ -609,6 +611,190 @@ function Istasyonlar() {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+type OkcFormu = {
+  id?: string;
+  ad: string;
+  banka: string;
+  sicil_no: string;
+  ip: string;
+  port: string;
+  surucu: OkcCihazi['surucu'];
+  aktif: boolean;
+  kdv_departmanlari: Record<string, number>;
+};
+
+const KDV_ORANLARI = ['0', '1', '10', '20'];
+const IP_KALIBI = /^(\d{1,3}\.){3}\d{1,3}$/;
+
+function YazarKasalar() {
+  const islem = useIslem();
+  const { veri, yukle } = useKaynak<OkcCihazi[]>('/yonetim/okc-cihazlari');
+  const [form, setForm] = useState<OkcFormu | null>(null);
+
+  const kaydet = async () => {
+    if (!form) return;
+    const govde = {
+      ad: form.ad.trim(),
+      banka: form.banka.trim() || null,
+      sicil_no: form.sicil_no.trim() || null,
+      ip: form.ip.trim() || null,
+      port: form.port ? Number(form.port) : null,
+      surucu: form.surucu,
+      aktif: form.aktif,
+      kdv_departmanlari: form.kdv_departmanlari,
+    };
+    const r = await islem(
+      () => (form.id ? api.patch(`/yonetim/okc-cihazlari/${form.id}`, govde) : api.post('/yonetim/okc-cihazlari', govde)),
+      'Kaydedildi',
+    );
+    if (r) {
+      setForm(null);
+      yukle();
+    }
+  };
+
+  const gecerli =
+    !!form?.ad.trim() && (!form.ip.trim() || IP_KALIBI.test(form.ip.trim())) && (!form.port || /^\d{1,5}$/.test(form.port));
+
+  return (
+    <div>
+      <p className="aciklama">
+        Kafedeki yeni nesil yazar kasa POS cihazları (Ingenico Move/5000 F). Nakit, kart ve yemek kartı ödemeleri seçilen cihaza
+        gönderilir; fiş ve Z numarası ödemeye kaydedilir. Gerçek bağlantı için Ingenico'dan GMP-3 entegrasyon yetkisi gerekiyor;
+        o gelene kadar "Simülatör" sürücüsü yalnızca deneme içindir ve <strong>mali fiş kesmez</strong>.
+      </p>
+      <div className="satir-dugmeler">
+        <button
+          className="dugme ana"
+          onClick={() =>
+            setForm({ ad: '', banka: '', sicil_no: '', ip: '', port: '', surucu: 'simulator', aktif: true, kdv_departmanlari: { '0': 1, '1': 2, '10': 3, '20': 4 } })
+          }
+        >
+          + Yeni cihaz
+        </button>
+      </div>
+      <table className="tablo">
+        <thead>
+          <tr>
+            <th>Ad</th>
+            <th>Banka</th>
+            <th>Sicil no</th>
+            <th>Adres</th>
+            <th>Sürücü</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {veri?.map((c) => (
+            <tr
+              key={c.id}
+              className="tiklanir"
+              onClick={() =>
+                setForm({
+                  id: c.id,
+                  ad: c.ad,
+                  banka: c.banka ?? '',
+                  sicil_no: c.sicil_no ?? '',
+                  ip: c.ip ?? '',
+                  port: c.port ? String(c.port) : '',
+                  surucu: c.surucu,
+                  aktif: c.aktif,
+                  kdv_departmanlari: c.kdv_departmanlari,
+                })
+              }
+            >
+              <td>{c.ad}</td>
+              <td>{c.banka ?? '—'}</td>
+              <td>{c.sicil_no ?? '—'}</td>
+              <td>{c.ip ? `${c.ip}${c.port ? `:${c.port}` : ''}` : '—'}</td>
+              <td>{c.surucu === 'simulator' ? <span className="etiket gri">Simülatör</span> : 'Ingenico GMP-3'}</td>
+              <td>{c.aktif ? 'Aktif' : <span className="etiket gri">Pasif</span>}</td>
+            </tr>
+          ))}
+          {veri?.length === 0 && (
+            <tr>
+              <td colSpan={6}>Henüz cihaz yok. Cihaz eklenene kadar ödemeler yazar kasaya gönderilmeden kaydedilir.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {form && (
+        <Modal
+          baslik={form.id ? form.ad : 'Yeni yazar kasa POS'}
+          kapat={() => setForm(null)}
+          alt={
+            <button className="dugme ana" disabled={!gecerli} onClick={kaydet}>
+              Kaydet
+            </button>
+          }
+        >
+          <label className="alan">
+            <span>Ad (ödeme ekranında görünür)</span>
+            <input value={form.ad} maxLength={40} placeholder="ör. Garanti POS" onChange={(e) => setForm({ ...form, ad: e.target.value })} />
+          </label>
+          <label className="alan">
+            <span>Banka</span>
+            <input value={form.banka} maxLength={40} onChange={(e) => setForm({ ...form, banka: e.target.value })} />
+          </label>
+          <label className="alan">
+            <span>Mali sicil no (cihazın arka etiketinde)</span>
+            <input value={form.sicil_no} maxLength={40} onChange={(e) => setForm({ ...form, sicil_no: e.target.value })} />
+          </label>
+          <label className="alan">
+            <span>IP adresi ve port (cihazın kafe Wi-Fi'ındaki sabit adresi)</span>
+            <div className="satir-dugmeler">
+              <input className="ip-alani" value={form.ip} placeholder="192.168.1.51" onChange={(e) => setForm({ ...form, ip: e.target.value })} />
+              <input
+                className="ip-alani"
+                inputMode="numeric"
+                value={form.port}
+                placeholder="port"
+                onChange={(e) => setForm({ ...form, port: e.target.value.replace(/\D/g, '') })}
+              />
+            </div>
+          </label>
+          <p className="aciklama">Sürücü</p>
+          <div className="secenek-dugmeler">
+            <button className={`secenek ${form.surucu === 'simulator' ? 'secili' : ''}`} onClick={() => setForm({ ...form, surucu: 'simulator' })}>
+              Simülatör (deneme)
+            </button>
+            <button
+              className={`secenek ${form.surucu === 'ingenico_gmp3' ? 'secili' : ''}`}
+              onClick={() => setForm({ ...form, surucu: 'ingenico_gmp3' })}
+            >
+              Ingenico GMP-3 (hazırlanıyor)
+            </button>
+          </div>
+          <p className="aciklama">KDV oranı → cihazdaki departman numarası (cihazdaki tanımla aynı olmalı)</p>
+          <div className="secenek-dugmeler">
+            {KDV_ORANLARI.map((o) => (
+              <label key={o} className="alan">
+                <span>%{o}</span>
+                <input
+                  className="ip-alani"
+                  inputMode="numeric"
+                  value={form.kdv_departmanlari[o] ?? ''}
+                  onChange={(e) => {
+                    const n = Number(e.target.value.replace(/\D/g, ''));
+                    const d = { ...form.kdv_departmanlari };
+                    if (n >= 1 && n <= 8) d[o] = n;
+                    else delete d[o];
+                    setForm({ ...form, kdv_departmanlari: d });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <label className="onay-kutusu">
+            <input type="checkbox" checked={form.aktif} onChange={(e) => setForm({ ...form, aktif: e.target.checked })} />
+            Aktif (pasif cihaz ödeme ekranında görünmez)
+          </label>
+        </Modal>
+      )}
     </div>
   );
 }

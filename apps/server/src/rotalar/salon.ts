@@ -5,6 +5,7 @@ import { baglamGerekli } from '../app';
 import { islem } from '../db';
 import { acikPaketler, istasyonlar, menuGetir, mutfakDurumuDegistir, mutfakFisleri, salonDurumu } from '../servisler/salon';
 import { yetkiGerekli } from '../servisler/oturum';
+import { okcCihazlari } from '../servisler/yonetim';
 import { idParam, uuid } from './ortak';
 
 export async function salonRotalari(api: FastifyInstance, bag: Bagimliliklar) {
@@ -16,6 +17,12 @@ export async function salonRotalari(api: FastifyInstance, bag: Bagimliliklar) {
   api.get('/menu', async (req) => {
     baglamGerekli(req);
     return menuGetir(bag.db);
+  });
+
+  // Ödeme ekranında seçilecek yazar kasa POS cihazları
+  api.get('/okc-cihazlari', async (req) => {
+    baglamGerekli(req);
+    return okcCihazlari(bag.db);
   });
 
   api.get('/istasyonlar', async (req) => {

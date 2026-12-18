@@ -7,6 +7,7 @@ import type { Baglam } from '../baglam';
 import type { MutfakFisiYazdirma } from '../yazici';
 import { yetkiGerekli, yetkiVeyaOnay, type OnayGirdisi } from './oturum';
 import { aktifVardiya } from './vardiya';
+import { OKC_YONTEMLERI, type OkcCihazKaydi, type OkcYoneticisi } from '../okc';
 
 type C = pg.PoolClient;
 
@@ -680,9 +681,20 @@ export interface OdemeGirdisi {
   satirlar?: { satir_id: string; miktar?: number }[];
   /** Müşteriden alınan nakit (para üstü hesabı için) */
   alinan?: number;
+  /** Fişin kesileceği yazar kasa POS (nakit, kart ve yemek kartında zorunlu) */
+  okc_cihaz_id?: string | null;
 }
 
-export async function odemeAl(c: C, b: Baglam, adisyonId: string, g: OdemeGirdisi): Promise<IslemSonucu & { odeme_id: string; para_ustu: number; kapandi: boolean }> {
+const OKC_CIHAZ_SQL = `SELECT id, ad, sicil_no, ip, port, surucu, kdv_departmanlari FROM okc_cihazlari
+  WHERE id = $1 AND aktif AND deleted_at IS NULL`;
+
+export async function odemeAl(
+  c: C,
+  b: Baglam,
+  adisyonId: string,
+  g: OdemeGirdisi,
+  okc?: OkcYoneticisi,
+): Promise<IslemSonucu & { odeme_id: string; para_ustu: number; kapandi: boolean }> {
   yetkiGerekli(b, 'odeme.al');
   const a = await acikAdisyonKilitle(c, adisyonId);
   const vardiya = await aktifVardiya(c);
@@ -721,10 +733,51 @@ export async function odemeAl(c: C, b: Baglam, adisyonId: string, g: OdemeGirdis
     paraUstu = g.alinan - tutar;
   }
 
+  // Yasal zorunluluk: nakit, kart ve yemek kartı ödemeleri yazar kasa POS'tan fişlenir.
+  // Henüz hiç cihaz tanımlanmamışsa (kurulum öncesi) ödeme cihazsız kaydedilir.
+  let cihaz: OkcCihazKaydi | null = null;
+  let fis: { fisNo: string; zNo: string; bankaOnayKodu: string | null } | null = null;
+  if (okc && (OKC_YONTEMLERI as readonly string[]).includes(g.yontem)) {
+    const tanimli = await tekSatir(c, `SELECT COUNT(*)::int AS n FROM okc_cihazlari WHERE aktif AND deleted_at IS NULL`);
+    if (tanimli.n > 0) {
+      if (!g.okc_cihaz_id) throw gecersiz('Yazar kasa POS seçilmeli');
+      cihaz = await tekSatir<OkcCihazKaydi>(c, OKC_CIHAZ_SQL, [g.okc_cihaz_id]);
+      if (!cihaz) throw bulunamadi('Yazar kasa POS bulunamadı');
+      const satirlar = (
+        await c.query(
+          `SELECT s.urun_adi, s.miktar, s.tutar, s.kdv_orani, u.okc_departman
+           FROM adisyon_satirlari s JOIN urunler u ON u.id = s.urun_id
+           WHERE s.adisyon_id = $1 AND NOT s.iptal AND s.tutar > 0 AND s.deleted_at IS NULL ORDER BY s.created_at, s.id`,
+          [a.id],
+        )
+      ).rows;
+      const departmanlar = cihaz.kdv_departmanlari;
+      fis = await okc.satis(
+        cihaz,
+        {
+          adisyonNo: a.no,
+          satirlar: satirlar.map((s) => ({
+            ad: s.urun_adi,
+            miktar: Number(s.miktar),
+            tutar: s.tutar,
+            kdvOrani: s.kdv_orani,
+            // Ürüne özel departman tanımlıysa o, yoksa cihazın KDV oranı eşleşmesi
+            departman: s.okc_departman ?? departmanlar[String(s.kdv_orani)] ?? 1,
+          })),
+          odeme: { yontem: g.yontem as (typeof OKC_YONTEMLERI)[number], tutar },
+          fisiKapat: t.kalan - tutar === 0,
+        },
+        { adisyonId: a.id, odemeId, personelId: b.personel.id },
+      );
+    }
+  }
+
   await c.query(
-    `INSERT INTO odemeler (id, adisyon_id, vardiya_id, personel_id, yontem, tutar, alinan, para_ustu, created_by, device_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$4,$9)`,
-    [odemeId, a.id, vardiya.id, b.personel.id, g.yontem, tutar, alinan, paraUstu, b.cihazId],
+    `INSERT INTO odemeler (id, adisyon_id, vardiya_id, personel_id, yontem, tutar, alinan, para_ustu, created_by, device_id,
+                           okc_cihaz_id, okc_cihaz_sicil, okc_fis_no, z_no, banka_onay_kodu)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$4,$9,$10,$11,$12,$13,$14)`,
+    [odemeId, a.id, vardiya.id, b.personel.id, g.yontem, tutar, alinan, paraUstu, b.cihazId,
+      cihaz?.id ?? null, cihaz?.sicil_no ?? null, fis?.fisNo ?? null, fis?.zNo ?? null, fis?.bankaOnayKodu ?? null],
   );
   for (const s of secilenSatirlar) {
     s.odeme_id = odemeId;
@@ -733,7 +786,10 @@ export async function odemeAl(c: C, b: Baglam, adisyonId: string, g: OdemeGirdis
   await olayYaz(c, b, {
     adisyon_id: a.id,
     olay_tipi: 'odeme_alindi',
-    sonraki: { odeme_id: odemeId, yontem: g.yontem, tutar, alinan, para_ustu: paraUstu, satirlar: secilenSatirlar.map(satirOzeti) },
+    sonraki: {
+      odeme_id: odemeId, yontem: g.yontem, tutar, alinan, para_ustu: paraUstu, satirlar: secilenSatirlar.map(satirOzeti),
+      okc_cihaz_id: cihaz?.id ?? null, okc_fis_no: fis?.fisNo ?? null, z_no: fis?.zNo ?? null,
+    },
   });
 
   const kapandi = t.kalan - tutar === 0;
@@ -777,13 +833,15 @@ export async function odemeIptal(
   adisyonId: string,
   odemeId: string,
   g: { sebep?: string; onay?: OnayGirdisi },
+  okc?: OkcYoneticisi,
 ): Promise<IslemSonucu> {
   const a = await adisyonKilitle(c, adisyonId);
   if (!g.sebep?.trim()) throw gecersiz('İptal sebebi girilmeli');
   const onaylayan = await yetkiVeyaOnay(c, b, 'odeme.iptal', g.onay);
   const o = await tekSatir(
     c,
-    `SELECT id, tutar, yontem, iptal, vardiya_id FROM odemeler WHERE id = $1 AND adisyon_id = $2 FOR UPDATE`,
+    `SELECT id, tutar, yontem, iptal, vardiya_id, okc_cihaz_id, okc_fis_no, z_no FROM odemeler
+     WHERE id = $1 AND adisyon_id = $2 FOR UPDATE`,
     [odemeId, a.id],
   );
   if (!o) throw bulunamadi('Ödeme bulunamadı');
@@ -800,6 +858,21 @@ export async function odemeIptal(
     await c.query(`UPDATE adisyonlar SET durum = 'acik', kapanis_zamani = NULL WHERE id = $1`, [a.id]);
   } else if (!ACIK_DURUMLAR.includes(a.durum)) {
     throw cakisma('Bu adisyonun ödemesi iptal edilemez');
+  }
+  if (o.okc_cihaz_id && o.okc_fis_no) {
+    // Fiş yazar kasada da iptal edilmeli (kartta banka işlemi de geri alınır)
+    if (!okc) throw cakisma('Yazar kasa bağlantısı yok; fişli ödeme iptal edilemez');
+    const cihaz = await tekSatir<OkcCihazKaydi>(
+      c,
+      `SELECT id, ad, sicil_no, ip, port, surucu, kdv_departmanlari FROM okc_cihazlari WHERE id = $1`,
+      [o.okc_cihaz_id],
+    );
+    if (!cihaz) throw bulunamadi('Ödemenin yazar kasa POS kaydı bulunamadı');
+    await okc.iptal(
+      cihaz,
+      { fisNo: o.okc_fis_no, zNo: o.z_no, yontem: o.yontem, tutar: o.tutar },
+      { adisyonId: a.id, odemeId: o.id, personelId: b.personel.id },
+    );
   }
   await c.query(`UPDATE odemeler SET iptal = true, iptal_sebebi = $2 WHERE id = $1`, [o.id, g.sebep.trim()]);
   await c.query(`UPDATE adisyon_satirlari SET odeme_id = NULL WHERE odeme_id = $1`, [o.id]);
@@ -839,8 +912,10 @@ export async function adisyonDetayi(c: pg.Pool | pg.PoolClient, id: string): Pro
   ).rows;
   const odemeler = (
     await c.query(
-      `SELECT o.id, o.tutar, o.yontem, o.alinan, o.para_ustu, o.iptal, o.created_at, p.ad AS personel_adi
-       FROM odemeler o JOIN personel p ON p.id = o.personel_id WHERE o.adisyon_id = $1 ORDER BY o.created_at`,
+      `SELECT o.id, o.tutar, o.yontem, o.alinan, o.para_ustu, o.iptal, o.created_at, p.ad AS personel_adi,
+              k.ad AS okc_cihaz_adi, o.okc_fis_no, o.z_no
+       FROM odemeler o JOIN personel p ON p.id = o.personel_id LEFT JOIN okc_cihazlari k ON k.id = o.okc_cihaz_id
+       WHERE o.adisyon_id = $1 ORDER BY o.created_at`,
       [id],
     )
   ).rows;
